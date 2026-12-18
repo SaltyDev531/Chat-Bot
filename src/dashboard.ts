@@ -35,6 +35,10 @@ const staticFiles: Record<string, { file: string; type: string }> = {
     '/modactions.js': { file: 'modactions.js', type: 'text/javascript; charset=utf-8' },
     '/modactions.css': { file: 'modactions.css', type: 'text/css; charset=utf-8' },
 };
+// Name shown in the browser tab and on the sign-in page. Set DASHBOARD_TITLE in .env to change it.
+const dashboardTitle = (process.env.DASHBOARD_TITLE?.trim() || 'Chat Bot').slice(0, 60);
+const escapeHtml = (text: string): string =>
+    text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const publicDir = new URL('../dashboard/', import.meta.url);
 const bootId = String(Date.now());
 const MAX_BODY_BYTES = 8 * 1024;
@@ -88,7 +92,8 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     if (req.method === 'GET' || req.method === 'HEAD') {
         const entry = staticFiles[path];
         if (entry) {
-            const body = await readFile(new URL(entry.file, publicDir));
+            let body: Buffer | string = await readFile(new URL(entry.file, publicDir));
+            if (path === '/') body = body.toString('utf8').replaceAll('{{DASHBOARD_TITLE}}', escapeHtml(dashboardTitle));
             send(res, 200, entry.type, body, { 'Cache-Control': 'no-cache' });
             return;
         }

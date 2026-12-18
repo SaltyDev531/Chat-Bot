@@ -280,6 +280,7 @@ Open `http://127.0.0.1:3000`. It shows live status for Twitch and YouTube, uptim
 | --- | --- |
 | `DASHBOARD_USERS` | Who can sign in from other devices, as `name:key,name:key`. Keys must be at least 24 characters; make one with `openssl rand -base64 32`. |
 | `DASHBOARD_TAILSCALE_USERS` | Signs people in automatically through their Tailscale account, as `email:name,email:name`, for example `you@gmail.com:name`. Use the email each person signs in to Tailscale with. No key needed. |
+| `DASHBOARD_TITLE` | Name shown in the browser tab and on the sign-in page. Defaults to `Chat Bot`. |
 | `DASHBOARD_HOST` | Defaults to `127.0.0.1` (this machine only). Use `0.0.0.0` to allow Tailscale devices. |
 | `DASHBOARD_PORT` | Defaults to `3000`. |
 | `DASHBOARD_TRUST_LOCAL` | Defaults to `true`, so a browser on the same machine (like a Pi touchscreen) doesn't need a key. Set `false` to require one. |
