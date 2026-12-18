@@ -172,6 +172,7 @@ Open `http://127.0.0.1:3000`. It shows live status for Twitch and YouTube, uptim
 | `DASHBOARD_PORT` | Defaults to `3000`. |
 | `DASHBOARD_TRUST_LOCAL` | Defaults to `true`, so a browser on the same machine (like a Pi touchscreen) doesn't need a key. Set `false` to require one. |
 | `DASHBOARD_ALLOW_ANY_NETWORK` | Defaults to `false`. Only this machine and Tailscale addresses (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`) are accepted; everything else gets a 403. Leave it off unless you know you need it. |
+| `LOG_UNIT_BOT`, `LOG_UNIT_DASHBOARD`, `LOG_UNIT_UPDATE`, `LOG_UNIT_BACKUP` | systemd service names the Logs window reads with `journalctl`. They default to `chat-bot`, `chat-bot-dashboard`, `chat-bot-update`, and `chat-bot-backup`. Set them if your services are named differently. |
 
 With `DASHBOARD_TAILSCALE_USERS`, the dashboard asks the machine's Tailscale (`tailscale whois`) who owns the device that's connecting. If that account is on the list, they're signed in with no sign-in screen, and the top bar shows `name · Tailscale`. Anyone else still sees the key sign-in, and the log names the Tailscale account so you can add it. Keys keep working as a backup.
 
