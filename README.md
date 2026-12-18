@@ -114,6 +114,118 @@ pnpm dashboard            # the dashboard runs separately
 
 The launcher runs each part as its own process with a `[twitch]`, `[youtube]`, or `[discord]` prefix on its log lines. If one crashes, only that one restarts, with a growing delay, so a YouTube or Discord problem can't take the Twitch bot down. Ctrl+C stops all of them.
 
+## Run it all the time (optional)
+
+To keep the bot and dashboard running in the background and restart them after a crash, run them as services. If you only run the bot while you stream, skip this and use `pnpm start`. The Linux steps are tested; the macOS and Windows ones are newer, so report any problems.
+
+Whichever system you use, PostgreSQL has to be running before the bot starts.
+
+### Linux (systemd)
+
+Suits a spare computer or Raspberry Pi, and starts at boot. Find your pnpm path and your username first:
+
+```bash
+which pnpm
+whoami
+```
+
+Create `/etc/systemd/system/chat-bot.service`, replacing `YOUR_USER`, the folder, and the pnpm path with yours:
+
+```ini
+[Unit]
+Description=Chat Bot
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=YOUR_USER
+WorkingDirectory=/home/YOUR_USER/chat-bot
+Environment=PNPM_HOME=/home/YOUR_USER/.local/share/pnpm
+Environment=PATH=/home/YOUR_USER/.local/share/pnpm/bin:/home/YOUR_USER/.local/share/pnpm:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/YOUR_USER/.local/share/pnpm/bin/pnpm run start
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+```
+
+For the dashboard, create `/etc/systemd/system/chat-bot-dashboard.service` the same way, with `Description=Chat Bot dashboard`, `ExecStart=... pnpm run dashboard`, and `RestartSec=5`. If you use Tailscale, add `tailscaled.service` to the `After=` line of both files so they start after it.
+
+Then turn them on:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now chat-bot chat-bot-dashboard
+systemctl status chat-bot chat-bot-dashboard
+```
+
+The bot reads the `.env` in its `WorkingDirectory`, so keep your settings there. Follow the logs with `journalctl -u chat-bot -f`. The dashboard's **Logs** window reads these same services; if you name them differently, set the `LOG_UNIT_*` settings in `.env`. After you update the code, run `sudo systemctl restart chat-bot chat-bot-dashboard`.
+
+### macOS (launchd)
+
+This runs the bot and dashboard when you log in and restarts them if they stop. Replace `chat-bot` in the paths with your project folder name, then create two files in `~/Library/LaunchAgents/`. First, `local.chatbot.bot.plist`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>local.chatbot.bot</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/zsh</string>
+        <string>-lc</string>
+        <string>cd "$HOME/chat-bot" &amp;&amp; pnpm run start</string>
+    </array>
+    <key>RunAtLoad</key><true/>
+    <key>KeepAlive</key><true/>
+    <key>ThrottleInterval</key><integer>10</integer>
+    <key>StandardOutPath</key><string>/tmp/chat-bot.log</string>
+    <key>StandardErrorPath</key><string>/tmp/chat-bot.log</string>
+</dict>
+</plist>
+```
+
+Make `local.chatbot.dashboard.plist` the same way, with the label `local.chatbot.dashboard`, `pnpm run dashboard`, and `/tmp/chat-bot-dashboard.log`. The `zsh -l` login shell is what lets the service find `pnpm` and Homebrew tools.
+
+```bash
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.chatbot.bot.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.chatbot.dashboard.plist
+launchctl print gui/$(id -u)/local.chatbot.bot | head
+tail -f /tmp/chat-bot.log
+```
+
+After you update the code, restart with `launchctl kickstart -k gui/$(id -u)/local.chatbot.bot` (and the same for `local.chatbot.dashboard`). To remove a service, run `launchctl bootout gui/$(id -u)/local.chatbot.bot`. The dashboard's **Logs** window reads systemd, so it shows nothing on macOS.
+
+### Windows (Task Scheduler)
+
+This runs the bot and dashboard when you sign in to Windows and restarts them if they fail. Open PowerShell and change `$dir` to your project folder:
+
+```powershell
+$dir = "$HOME\chat-bot"
+$logs = "$env:LOCALAPPDATA\ChatBot"
+New-Item -ItemType Directory -Force -Path $logs | Out-Null
+
+$tasks = @(
+    @{ Name = 'ChatBot';          Script = 'start';     Log = 'bot.log' },
+    @{ Name = 'ChatBotDashboard'; Script = 'dashboard'; Log = 'dashboard.log' }
+)
+foreach ($t in $tasks) {
+    $action = New-ScheduledTaskAction -Execute 'cmd.exe' `
+        -Argument "/c pnpm run $($t.Script) >> `"$logs\$($t.Log)`" 2>&1" -WorkingDirectory $dir
+    $trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+    $settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) `
+        -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+    Register-ScheduledTask -TaskName $t.Name -Action $action -Trigger $trigger -Settings $settings -Force
+}
+Start-ScheduledTask -TaskName ChatBot
+Start-ScheduledTask -TaskName ChatBotDashboard
+```
+
+Follow the logs with `Get-Content "$env:LOCALAPPDATA\ChatBot\bot.log" -Wait`. After you update the code, restart a task with `Stop-ScheduledTask -TaskName ChatBot; Start-ScheduledTask -TaskName ChatBot`. Remove one with `Unregister-ScheduledTask -TaskName ChatBot -Confirm:$false`. To start before anyone signs in, use [NSSM](https://nssm.cc/) instead. The dashboard's **Logs** window reads systemd, so it shows nothing on Windows.
+
 ## YouTube chat (optional)
 
 Saved commands, aliases, and the command-management commands work in YouTube live chat. Link moderation, permits, and Regulars stay Twitch-only. Command uses from YouTube are counted separately and shown next to Twitch on the dashboard.
