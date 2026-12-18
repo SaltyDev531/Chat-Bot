@@ -2,7 +2,7 @@ import { isReservedCommand } from './commandNames.ts';
 
 type Environment = Readonly<Record<string, string | undefined>>;
 
-function positiveInteger(env: Environment, name: string, fallback: number, max = Number.MAX_SAFE_INTEGER): number {
+export function positiveInteger(env: Environment, name: string, fallback: number, max = Number.MAX_SAFE_INTEGER): number {
     const raw = env[name]?.trim();
     if (!raw) return fallback;
 
@@ -39,5 +39,14 @@ export function loadChannelConfig(env: Environment) {
         autoMinLines: positiveInteger(env, 'TWITCH_AUTO_MIN_LINES', 5),
         autoWindowMs: positiveInteger(env, 'TWITCH_AUTO_WINDOW_SECONDS', 600, maxSeconds) * 1_000,
         autoCooldownMs: positiveInteger(env, 'TWITCH_AUTO_COOLDOWN_SECONDS', 1_200, maxSeconds) * 1_000,
+    };
+}
+
+export function loadRegularsConfig(env: Environment) {
+    const windowDays = positiveInteger(env, 'TWITCH_REGULARS_WINDOW_DAYS', 30, 3650);
+    return {
+        minStreams: positiveInteger(env, 'TWITCH_REGULARS_MIN_STREAMS', 3, 1000),
+        windowMs: windowDays * 24 * 60 * 60_000,
+        followDaysMs: positiveInteger(env, 'TWITCH_REGULARS_MIN_FOLLOW_DAYS', 30, 3650) * 24 * 60 * 60_000,
     };
 }
