@@ -1,6 +1,6 @@
 # Chat Bot
 
-A self-hosted Twitch bot for saved commands, aliases, link permits, stream recaps, and optional Regular link permissions. You run it with your own Twitch bot account, Twitch app, and PostgreSQL database.
+A self-hosted chat bot for saved commands, aliases, link permits, stream recaps, and optional Regular link permissions. You run it with your own Twitch bot account, Twitch app, and PostgreSQL database.
 
 Optional extras, all sharing the same database:
 
