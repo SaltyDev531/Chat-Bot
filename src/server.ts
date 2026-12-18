@@ -25,7 +25,7 @@ import { getLinkTimeoutSeconds } from './moderation/linkPenalty.ts';
 import { findWordRule, handleWordViolation } from './moderation/wordModeration.ts';
 import { extractDomains } from './moderation/linkFilter.ts';
 import { TwitchRegulars } from './moderation/regulars.ts';
-import { loadChannelConfig } from './config.ts';
+import { loadChannelConfig, loadRegularsConfig } from './config.ts';
 import { cleanNote, saveBookmark } from '../command-storage/database/bookmarkStore.ts';
 import { recordModAction } from '../command-storage/database/modActionStore.ts';
 
@@ -201,7 +201,7 @@ const apiClient = new ApiClient({
 
 const recentWelcomes = new Set<string>();
 const regulars = regularsEnabled
-    ? new TwitchRegulars(apiClient, botUserId)
+    ? new TwitchRegulars(apiClient, botUserId, loadRegularsConfig(process.env))
     : undefined;
 
 type AutoState = {

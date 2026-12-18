@@ -1,8 +1,6 @@
 import type { ApiClient } from '@twurple/api';
 import { pool } from '../../command-storage/database/database.ts';
 
-const MIN_STREAMS = 3;
-const REGULAR_WINDOW_MS = 30 * 24 * 60 * 60_000;
 const LIVE_CACHE_MS = 10_000;
 const FOLLOW_CACHE_MS = 5 * 60_000;
 const PRUNE_INTERVAL_MS = 60 * 60_000;
@@ -20,6 +18,8 @@ function remember<T>(cache: Map<string, T>, key: string, value: T): void {
     }
 }
 
+export type RegularsConfig = { minStreams: number; windowMs: number; followDaysMs: number };
+
 export class TwitchRegulars {
     private readonly live = new Map<string, Cached<Promise<LiveStream | null>>>();
     private readonly followDates = new Map<string, Cached<Date | null>>();
@@ -30,6 +30,7 @@ export class TwitchRegulars {
     constructor(
         private readonly apiClient: ApiClient,
         private readonly botUserId: string,
+        private readonly config: RegularsConfig,
     ) {}
 
     observeChat(broadcasterId: string, viewerId: string, sentAt: Date): Promise<void> {
@@ -100,7 +101,7 @@ export class TwitchRegulars {
     ): Promise<void> {
         const stream = await this.getLiveStream(broadcasterId);
         if (!stream || !(sentAt.getTime() >= stream.startDate.getTime())) return;
-        if (stream.startDate.getTime() < Date.now() - REGULAR_WINDOW_MS) return;
+        if (stream.startDate.getTime() < Date.now() - this.config.windowMs) return;
 
         const key = JSON.stringify([broadcasterId, viewerId, stream.id]);
         const now = Date.now();
@@ -136,7 +137,7 @@ export class TwitchRegulars {
                     DELETE FROM twitch_regular_participation
                     WHERE broadcaster_id = $1 AND stream_started_at < $2
                 `,
-                [broadcasterId, new Date(now - REGULAR_WINDOW_MS)],
+                [broadcasterId, new Date(now - this.config.windowMs)],
             );
         } catch (error: unknown) {
             // Leave the throttle in place if the database cannot prune.
@@ -176,19 +177,20 @@ export class TwitchRegulars {
         const existing = await this.getDecision(broadcasterId, viewerId);
         if (existing !== undefined) return existing;
 
-        const cutoff = new Date(Date.now() - REGULAR_WINDOW_MS);
+        const cutoff = new Date(Date.now() - this.config.windowMs);
+        const followCutoff = Date.now() - this.config.followDaysMs;
         const result = await pool.query<{ eligible: boolean }>(
             `
                 SELECT COUNT(*) >= $4 AS eligible
                 FROM twitch_regular_participation
                 WHERE broadcaster_id = $1 AND viewer_id = $2 AND stream_started_at >= $3
             `,
-            [broadcasterId, viewerId, cutoff, MIN_STREAMS],
+            [broadcasterId, viewerId, cutoff, this.config.minStreams],
         );
         if (!result.rows[0]?.eligible) return false;
 
         const followDate = await this.getFollowDate(broadcasterId, viewerId);
-        if (!followDate || !(followDate.getTime() <= cutoff.getTime())) return false;
+        if (!followDate || !(followDate.getTime() <= followCutoff)) return false;
 
         // A moderator's revocation, including an opt-out before the grant, wins.
         const inserted = await pool.query(

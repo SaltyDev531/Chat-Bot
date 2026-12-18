@@ -97,6 +97,9 @@ pnpm start
 | `TWITCH_WORD_MODERATION_MODE` | Keep `preview` until you have reviewed the rules in `src/moderation/wordModeration.ts`. |
 | `TWITCH_LINK_TIMEOUT_MODE` | `preview` (default) only logs the timeouts the bot would give. `enforce` applies them: first link is a deletion only, then 30 seconds, 2 minutes, 10 minutes, and 30 minutes for each repeat in the same stream. Needs the `moderator:manage:banned_users` scope, which `pnpm twitch:authorize` already grants. |
 | `TWITCH_REGULARS_ENABLED` | Defaults to `false`. Set `true` and rerun `pnpm twitch:authorize` to grant the bot the follower-read scope used for automatic Regular qualification. |
+| `TWITCH_REGULARS_MIN_STREAMS` | Streams a viewer must chat in before automatic Regular qualification. Defaults to `3`. |
+| `TWITCH_REGULARS_WINDOW_DAYS` | How many days back those streams count. Participation older than this is discarded. Defaults to `30`. |
+| `TWITCH_REGULARS_MIN_FOLLOW_DAYS` | How many days a viewer must have followed the channel. Defaults to `30`. |
 
 YouTube, dashboard, and Discord settings are covered in their own sections below.
 
