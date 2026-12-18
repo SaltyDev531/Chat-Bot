@@ -3,18 +3,31 @@
 # Downloads the Twitch VOD with yt-dlp on THIS computer.
 set -euo pipefail
 
+# Finds Homebrew installs on macOS, which a URL handler's minimal PATH misses.
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+# Desktop notification on Linux (notify-send) or macOS (osascript).
+notify() {
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send "$@" 2>/dev/null || true
+    elif command -v osascript >/dev/null 2>&1; then
+        local msg="${*: -1}"
+        osascript -e "display notification \"${msg//\"/}\" with title \"VOD download\"" 2>/dev/null || true
+    fi
+}
+
 OUT="${CHATBOT_VOD_DIR:-$HOME/Videos/vods}"
 id="${1#chatbot-vod://}"
 id="${id%%[/?#]*}"
 
 # Only digits, so nothing from the link can reach the shell.
 if [[ ! "$id" =~ ^[0-9]{1,15}$ ]]; then
-    notify-send "VOD download" "Invalid VOD link." 2>/dev/null || true
+    notify "VOD download" "Invalid VOD link."
     exit 1
 fi
 
 mkdir -p "$OUT"
-notify-send "VOD download" "Started VOD $id" 2>/dev/null || true
+notify "VOD download" "Started VOD $id"
 
 if yt-dlp \
     --no-progress --no-playlist \
@@ -23,8 +36,8 @@ if yt-dlp \
     --merge-output-format mkv \
     -o "$OUT/%(upload_date)s - %(title)s [%(id)s].%(ext)s" \
     "https://www.twitch.tv/videos/$id" >"$OUT/.last.log" 2>&1; then
-    notify-send "VOD download" "Finished. Saved to $OUT" 2>/dev/null || true
+    notify "VOD download" "Finished. Saved to $OUT"
 else
-    notify-send -u critical "VOD download" "Failed. See $OUT/.last.log" 2>/dev/null || true
+    notify -u critical "VOD download" "Failed. See $OUT/.last.log"
     exit 1
 fi

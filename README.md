@@ -179,6 +179,24 @@ Each person gets their own key or Tailscale entry, and every change is logged wi
 
 The dashboard reads from the database, so stream stats appear once the Twitch bot has run during a stream. Its live indicator checks Twitch directly with your app's client ID and secret.
 
+### Download VODs from the dashboard (optional)
+
+The **Download** button in Bookmarks saves a stream's VOD to the computer you're browsing from, not to the bot machine. That computer needs a one-time install. The files are in `tools/vod-handler/`; copy that folder to the computer if you browse from somewhere other than the bot machine.
+
+| Your computer | Install |
+| --- | --- |
+| Fedora or another Linux with `dnf` | `./install.sh` |
+| macOS (needs [Homebrew](https://brew.sh)) | `./install-macos.sh` |
+| Windows 10 or 11 | `powershell -ExecutionPolicy Bypass -File .\install-windows.ps1` |
+
+Each installer adds `yt-dlp` and `ffmpeg` if they're missing, then registers a `chatbot-vod://` link handler so your browser can hand the VOD to your computer. On other Linux distributions, install `yt-dlp`, `ffmpeg`, and `libnotify` yourself, then run the last three lines of `install.sh`.
+
+- Files are saved to `~/Videos/vods` (`%USERPROFILE%\Videos\vods` on Windows). Set `CHATBOT_VOD_DIR` to use a different folder.
+- The first click may ask your browser to allow opening `chatbot-vod`. Allow it and tick the option to remember the choice. On macOS, you may also need to choose **Open** for the ChatBotVod helper. On Windows, close and reopen your browser after installing.
+- The button only appears while Twitch still has the VOD. A VOD you've already downloaded is skipped.
+- If a download fails, read `.last.log` in the download folder.
+- The Linux installer is tested. The macOS and Windows installers are newer and less tested, so report any problems you find.
+
 ## Discord go-live posts (optional)
 
 When the stream goes live on Twitch or YouTube, the bot posts one message to a Discord channel through a webhook, so no Discord bot account is needed.
