@@ -1,0 +1,243 @@
+import 'dotenv/config';
+
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { readFile } from 'node:fs/promises';
+
+import { getDashboardSummary } from './dashboard/summary.ts';
+import { runDashboardAction } from './dashboard/actions.ts';
+import { streamLogs } from './dashboard/logs.ts';
+import { listRegulars, runRegularAction } from './dashboard/regulars.ts';
+import { listBookmarkGroups, runBookmarkAction } from './dashboard/bookmarks.ts';
+import { getModActionList } from './dashboard/modActions.ts';
+import { describeAccess, identify, isAllowedNetwork, isSameOriginWrite, login, logout } from './dashboard/auth.ts';
+
+// Defaults to this machine only. Set DASHBOARD_HOST=0.0.0.0 to also allow Tailscale devices.
+const host = process.env.DASHBOARD_HOST?.trim() || '127.0.0.1';
+const port = Number(process.env.DASHBOARD_PORT?.trim() || 3000);
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error('DASHBOARD_PORT must be a port number between 1 and 65535.');
+}
+
+// Only these files are served. Nothing else on disk is reachable.
+const staticFiles: Record<string, { file: string; type: string }> = {
+    '/': { file: 'index.html', type: 'text/html; charset=utf-8' },
+    '/style.css': { file: 'style.css', type: 'text/css; charset=utf-8' },
+    '/app.js': { file: 'app.js', type: 'text/javascript; charset=utf-8' },
+    '/regulars.js': { file: 'regulars.js', type: 'text/javascript; charset=utf-8' },
+    '/regulars.css': { file: 'regulars.css', type: 'text/css; charset=utf-8' },
+    '/logs.js': { file: 'logs.js', type: 'text/javascript; charset=utf-8' },
+    '/logs.css': { file: 'logs.css', type: 'text/css; charset=utf-8' },
+    '/commandstats.js': { file: 'commandstats.js', type: 'text/javascript; charset=utf-8' },
+    '/commandstats.css': { file: 'commandstats.css', type: 'text/css; charset=utf-8' },
+    '/logo.png': { file: 'logo.png', type: 'image/png' },
+    '/bookmarks.js': { file: 'bookmarks.js', type: 'text/javascript; charset=utf-8' },
+    '/bookmarks.css': { file: 'bookmarks.css', type: 'text/css; charset=utf-8' },
+    '/modactions.js': { file: 'modactions.js', type: 'text/javascript; charset=utf-8' },
+    '/modactions.css': { file: 'modactions.css', type: 'text/css; charset=utf-8' },
+};
+const publicDir = new URL('../dashboard/', import.meta.url);
+const bootId = String(Date.now());
+const MAX_BODY_BYTES = 8 * 1024;
+
+const securityHeaders = {
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'",
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+};
+
+function send(
+    res: ServerResponse,
+    status: number,
+    type: string,
+    body: string | Buffer,
+    extraHeaders: Record<string, string> = {},
+): void {
+    res.writeHead(status, {
+        ...securityHeaders,
+        'Content-Type': type,
+        'Cache-Control': 'no-store',
+        ...extraHeaders,
+    });
+    res.end(body);
+}
+
+function sendJson(res: ServerResponse, status: number, data: unknown, extraHeaders: Record<string, string> = {}): void {
+    send(res, status, 'application/json; charset=utf-8', JSON.stringify(data), extraHeaders);
+}
+
+async function readJson(req: IncomingMessage): Promise<unknown> {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of req) {
+        size += (chunk as Buffer).length;
+        if (size > MAX_BODY_BYTES) throw new Error('Request too large.');
+        chunks.push(chunk as Buffer);
+    }
+    return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+}
+
+async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (!isAllowedNetwork(req)) {
+        send(res, 403, 'text/plain; charset=utf-8', 'This dashboard is only available on its private network.');
+        return;
+    }
+
+    const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+    const user = identify(req);
+
+    if (req.method === 'GET' || req.method === 'HEAD') {
+        const entry = staticFiles[path];
+        if (entry) {
+            const body = await readFile(new URL(entry.file, publicDir));
+            send(res, 200, entry.type, body, { 'Cache-Control': 'no-cache' });
+            return;
+        }
+
+        if (path === '/api/me') {
+            sendJson(res, user ? 200 : 401, { user: user ?? null });
+            return;
+        }
+
+        if (path === '/api/summary') {
+            if (!user) return sendJson(res, 401, { error: 'Sign in first.' });
+            try {
+                sendJson(res, 200, { ...(await getDashboardSummary()), user, bootId });
+            } catch (error: unknown) {
+                console.error('[DASHBOARD] Could not load summary:', error);
+                sendJson(res, 503, { error: 'Database unavailable.' });
+            }
+            return;
+        }
+
+        if (path === '/api/regulars') {
+            if (!user) return sendJson(res, 401, { error: 'Sign in first.' });
+            try {
+                sendJson(res, 200, await listRegulars());
+            } catch (error: unknown) {
+                console.error('[DASHBOARD] Could not load regulars:', error);
+                sendJson(res, 503, { error: error instanceof Error ? error.message : 'Could not load regulars.' });
+            }
+            return;
+        }
+
+        if (path === '/api/bookmarks') {
+            if (!user) return sendJson(res, 401, { error: 'Sign in first.' });
+            try {
+                sendJson(res, 200, await listBookmarkGroups());
+            } catch (error: unknown) {
+                console.error('[DASHBOARD] Could not load bookmarks:', error);
+                sendJson(res, 503, { error: error instanceof Error ? error.message : 'Could not load bookmarks.' });
+            }
+            return;
+        }
+
+        if (path === '/api/mod-actions') {
+            if (!user) return sendJson(res, 401, { error: 'Sign in first.' });
+            try {
+                sendJson(res, 200, await getModActionList());
+            } catch (error: unknown) {
+                console.error('[DASHBOARD] Could not load mod actions:', error);
+                sendJson(res, 503, { error: error instanceof Error ? error.message : 'Could not load mod actions.' });
+            }
+            return;
+        }
+
+        if (path === '/api/logs' && req.method === 'GET') {
+            if (!user) return sendJson(res, 401, { error: 'Sign in first.' });
+            const source = new URL(req.url ?? '/', 'http://localhost').searchParams.get('source');
+            streamLogs(req, res, source, securityHeaders);
+            return;
+        }
+
+        send(res, 404, 'text/plain; charset=utf-8', 'Not found');
+        return;
+    }
+
+    if (req.method !== 'POST') {
+        send(res, 405, 'text/plain; charset=utf-8', 'Method not allowed', { Allow: 'GET, HEAD, POST' });
+        return;
+    }
+
+    if (!isSameOriginWrite(req)) {
+        sendJson(res, 403, { ok: false, message: 'Blocked a request from another site.' });
+        return;
+    }
+
+    let body: unknown;
+    try {
+        body = await readJson(req);
+    } catch {
+        sendJson(res, 400, { ok: false, message: 'Invalid request.' });
+        return;
+    }
+
+    if (path === '/api/login') {
+        const key = typeof (body as { key?: unknown }).key === 'string' ? (body as { key: string }).key : '';
+        const result = login(req, key.trim());
+        if (!result.ok) {
+            console.warn(`[DASHBOARD] Failed sign-in from ${req.socket.remoteAddress}.`);
+            sendJson(res, result.status, { ok: false, message: result.message });
+            return;
+        }
+        console.log(`[DASHBOARD] ${result.user} signed in.`);
+        sendJson(res, 200, { ok: true, user: result.user }, { 'Set-Cookie': result.cookie });
+        return;
+    }
+
+    if (path === '/api/logout') {
+        sendJson(res, 200, { ok: true }, { 'Set-Cookie': logout(req) });
+        return;
+    }
+
+    if (path === '/api/commands') {
+        if (!user) return sendJson(res, 401, { ok: false, message: 'Sign in first.' });
+        const result = await runDashboardAction(body, user);
+        // Every change is logged with who made it.
+        console.log(`[DASHBOARD] ${user}: ${JSON.stringify(body)} -> ${result.message}`);
+        sendJson(res, result.ok ? 200 : 400, result);
+        return;
+    }
+
+    if (path === '/api/regulars') {
+        if (!user) return sendJson(res, 401, { ok: false, message: 'Sign in first.' });
+        let result;
+        try {
+            result = await runRegularAction(body);
+        } catch (error: unknown) {
+            console.error('[DASHBOARD] Regular change failed:', error);
+            result = { ok: false, message: 'Could not reach Twitch or the database. Nothing changed.' };
+        }
+        console.log(`[DASHBOARD] ${user}: regulars ${JSON.stringify(body)} -> ${result.message}`);
+        sendJson(res, result.ok ? 200 : 400, result);
+        return;
+    }
+
+    if (path === '/api/bookmarks') {
+        if (!user) return sendJson(res, 401, { ok: false, message: 'Sign in first.' });
+        let result;
+        try {
+            result = await runBookmarkAction(body);
+        } catch (error: unknown) {
+            console.error('[DASHBOARD] Bookmark change failed:', error);
+            result = { ok: false, message: 'Could not reach the database. Nothing changed.' };
+        }
+        console.log(`[DASHBOARD] ${user}: bookmarks ${JSON.stringify(body)} -> ${result.message}`);
+        sendJson(res, result.ok ? 200 : 400, result);
+        return;
+    }
+
+    sendJson(res, 404, { ok: false, message: 'Not found.' });
+}
+
+const server = createServer((req, res) => {
+    handle(req, res).catch((error: unknown) => {
+        console.error('[DASHBOARD] Request failed:', error);
+        if (!res.headersSent) sendJson(res, 500, { ok: false, message: 'Server error.' });
+        else res.end();
+    });
+});
+
+server.listen(port, host, () => {
+    console.log(`[DASHBOARD] Running at http://${host}:${port}`);
+    console.log(`[DASHBOARD] ${describeAccess()}`);
+});

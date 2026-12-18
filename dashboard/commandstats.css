@@ -1,0 +1,17 @@
+/* Full "Commands used" list. Reuses the Top commands bars from style.css. */
+
+.cmdstats-dialog { width: min(560px, calc(100vw - 16px)); overflow-x: hidden; }
+.cmdstats-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px 16px 16px; }
+.cmdstats-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.cmdstats-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.cmdstats-toggle input { width: 18px; height: 18px; }
+.cmdstats-list { max-height: 50dvh; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+
+/* The shared Manage label doesn't fit here. */
+.kpi-see-all::after { content: "See all ›"; }
+
+/* Short screens like the 7" Pi display. */
+@media (max-height: 540px) {
+    .cmdstats-body { gap: 8px; padding: 10px 14px 12px; }
+    .cmdstats-list { max-height: 240px; }
+}

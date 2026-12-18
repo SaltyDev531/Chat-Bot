@@ -1,0 +1,52 @@
+/* Mod actions list. Uses the dashboard's existing colors and button styles. */
+
+.mod-view { margin: 0 10px 10px; }
+
+.modactions-dialog { width: min(640px, calc(100vw - 16px)); overflow-x: hidden; }
+.modactions-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 16px 16px; }
+.modactions-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.modactions-filter {
+    min-height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+}
+#modactions-message { min-height: 1em; }
+
+.modactions-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 50dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.modaction-row { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.modaction-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 13px; }
+.modaction-time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.modaction-kind { font-weight: 600; color: var(--accent); }
+.modaction-detail { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.modaction-fail { color: var(--warn); font-weight: 600; font-size: 12px; }
+.modaction-text {
+    margin: 4px 0 0;
+    padding: 6px 10px;
+    border-left: 2px solid var(--border);
+    color: var(--muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.modaction-row.is-failed .modaction-kind { color: var(--warn); }
+.modactions-note { margin: 0; font-size: 11px; color: var(--muted); }
+
+/* Short screens like the 7" Pi display. */
+@media (max-height: 540px) {
+    .modactions-body { gap: 8px; padding: 10px 14px 12px; }
+    .modactions-list { max-height: 210px; }
+}

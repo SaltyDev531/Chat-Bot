@@ -1,0 +1,71 @@
+/* Regulars manager. Uses the dashboard's existing colors and button styles. */
+
+.kpi-button { cursor: pointer; position: relative; }
+.kpi-button::after {
+    content: "Manage ›";
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    font-size: 11px;
+    color: var(--muted);
+}
+.kpi-button:active { background: var(--surface-2); }
+@media (hover: hover) { .kpi-button:hover { border-color: var(--accent); } }
+
+.regulars-dialog { width: min(520px, calc(100vw - 16px)); overflow-x: hidden; }
+.regulars-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px 16px 16px; }
+/* The add box is a form inside the dialog; undo the editor's form padding. */
+.regulars-dialog form.alias-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 0; }
+.regulars-dialog .name-input.field { display: flex; gap: 0; min-width: 0; }
+.regulars-dialog .name-input input { min-width: 0; }
+.regulars-note {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: rgb(245 177 76 / 0.14);
+    color: var(--warn);
+    font-size: 13px;
+}
+#regulars-message { min-height: 1em; }
+#regulars-message.is-ok { color: var(--ok); }
+
+.regulars-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); }
+.regulars-tab {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--muted);
+    font-weight: 600;
+    cursor: pointer;
+}
+.regulars-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.regulars-tab span { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 500; }
+
+.regulars-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 46dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.regulars-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
+}
+.regulars-text { display: grid; min-width: 0; }
+.regulars-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.regulars-meta { font-size: 12px; color: var(--muted); }
+.regulars-row .btn-danger[data-armed="true"] { background: var(--danger); color: #fff; }
+
+/* Short screens like the 7" Pi display. */
+@media (max-height: 540px) {
+    .regulars-body { gap: 8px; padding: 10px 14px 12px; }
+    .regulars-list { max-height: 210px; }
+}

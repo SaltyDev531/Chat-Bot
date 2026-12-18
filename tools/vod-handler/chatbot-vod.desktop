@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Chat Bot VOD downloader
+Exec=%h/.local/bin/chatbot-vod %u
+NoDisplay=true
+Terminal=false
+MimeType=x-scheme-handler/chatbot-vod;

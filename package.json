@@ -1,0 +1,41 @@
+{
+  "name": "MY-TWITCH_BOT",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A self-hosted Twitch chat and moderation bot",
+  "main": "src/server.ts",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "db:setup": "tsx scripts/setupDatabase.ts",
+    "twitch:authorize": "tsx scripts/authorizeTwitch.ts",
+    "youtube:authorize": "tsx scripts/authorizeYouTube.ts",
+    "youtube": "tsx src/youtube.ts",
+    "discord": "tsx src/discord.ts",
+    "discord:test": "tsx scripts/testDiscord.ts",
+    "dashboard": "tsx src/dashboard.ts",
+    "commands:import": "tsx scripts/importCommands.ts",
+    "typecheck": "tsc --noEmit",
+    "start": "pnpm run typecheck && tsx scripts/runBot.ts",
+    "start:twitch": "pnpm run typecheck && tsx src/server.ts",
+    "test": "tsx --test src/config.test.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "packageManager": "pnpm@10.33.0",
+  "dependencies": {
+    "@twurple/api": "^8.2.0",
+    "@twurple/auth": "^8.2.0",
+    "@twurple/chat": "^8.2.0",
+    "@twurple/eventsub-ws": "^8.2.0",
+    "dotenv": "^18.0.10",
+    "linkifyjs": "4.4.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
