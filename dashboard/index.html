@@ -1,160 +1,260 @@
 <!doctype html>
 <html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="color-scheme" content="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="dark" />
     <title>{{DASHBOARD_TITLE}}</title>
-    <link rel="icon" type="image/png"  href="logo.png">
-    <link rel="apple-touch-icon" href="logo.png">
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="regulars.css">
-    <link rel="stylesheet" href="logs.css">
-    <link rel="stylesheet" href="commandstats.css">
-    <link rel="stylesheet" href="bookmarks.css">
-    <link rel="stylesheet" href="modactions.css">
-</head>
-<body>
+    <link rel="icon" type="image/png" href="logo.png" />
+    <link rel="apple-touch-icon" href="logo.png" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="regulars.css" />
+    <link rel="stylesheet" href="logs.css" />
+    <link rel="stylesheet" href="commandstats.css" />
+    <link rel="stylesheet" href="bookmarks.css" />
+    <link rel="stylesheet" href="modactions.css" />
+  </head>
+  <body>
     <!-- Sign-in (only shown to devices that aren't the Pi itself) -->
     <main id="login-view" class="login" hidden>
-        <form id="login-form" class="login-card">
-            <h1>{{DASHBOARD_TITLE}}</h1>
-            <p class="muted">Enter your dashboard key.</p>
-            <label class="field">
-                <span>Key</span>
-                <input id="login-key" type="password" autocomplete="current-password" required>
-            </label>
-            <p id="login-error" class="form-error" role="alert"></p>
-            <button class="btn btn-primary" type="submit">Sign in</button>
-        </form>
+      <form id="login-form" class="login-card">
+        <h1>{{DASHBOARD_TITLE}}</h1>
+        <p class="muted">Enter your dashboard key.</p>
+        <label class="field">
+          <span>Key</span>
+          <input
+            id="login-key"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+        </label>
+        <p id="login-error" class="form-error" role="alert"></p>
+        <button class="btn btn-primary" type="submit">Sign in</button>
+      </form>
     </main>
 
     <div id="app" class="app" hidden>
-        <header class="topbar">
-            <div class="topbar-left">
-                 <div class="status" id="status" data-state="unknown">
-                    <span class="status-dot" aria-hidden="true"></span>
-                    <span id="status-label">Loading</span>
-                </div>
-                <div class="status" id="youtube-status" data-state="unknown" hidden>
-                    <span class="status-dot" aria-hidden="true"></span>
-                <span id="youtube-label">YouTube</span>
-                </div>
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="status" id="status" data-state="unknown">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="status-label">Loading</span>
+          </div>
+          <div class="status" id="youtube-status" data-state="unknown" hidden>
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="youtube-label">YouTube</span>
+          </div>
+        </div>
+        <div class="topbar-meta">
+          <span id="updated" class="muted"></span>
+          <span id="clock" class="clock"></span>
+          <button
+            id="bookmarks-button"
+            class="chip chip-button"
+            type="button"
+            hidden
+          >
+            Bookmarks <span id="bookmarks-count"></span>
+          </button>
+          <div id="button-container"></div>
+          <button
+            id="user-button"
+            class="chip chip-button"
+            type="button"
+            hidden
+          ></button>
+        </div>
+      </header>
+
+      <p id="error-banner" class="banner" role="status" hidden></p>
+
+      <section class="kpis" aria-label="Stream summary">
+        <article class="kpi">
+          <h2 id="uptime-label">Uptime</h2>
+          <p id="kpi-uptime" class="kpi-value">–</p>
+          <p id="kpi-uptime-sub" class="kpi-sub"></p>
+        </article>
+        <article class="kpi">
+          <h2>Commands used</h2>
+          <p id="kpi-uses" class="kpi-value">–</p>
+          <p id="kpi-uses-sub" class="kpi-sub"></p>
+        </article>
+        <article class="kpi">
+          <h2>Regulars</h2>
+          <p id="kpi-regulars" class="kpi-value">–</p>
+          <p id="kpi-regulars-sub" class="kpi-sub"></p>
+        </article>
+        <details id="links-card" class="links-card">
+          <summary>
+            <span id="links-title" class="links-title">Mod actions</span>
+            <span id="links-summary" class="links-summary">–</span>
+          </summary>
+          <dl class="links-detail">
+            <div>
+              <dt>Links removed</dt>
+              <dd id="links-removed">–</dd>
             </div>
-                <div class="topbar-meta">
-                    <span id="updated" class="muted"></span>
-                    <span id="clock" class="clock"></span>
-                    <button id="bookmarks-button" class="chip chip-button" type="button" hidden>Bookmarks <span id="bookmarks-count"></span></button>
-                    <div id="button-container"></div>
-                    <button id="user-button" class="chip chip-button" type="button" hidden></button>
-                </div>  
-        </header>
+            <div>
+              <dt>Words deleted</dt>
+              <dd id="mod-deleted">–</dd>
+            </div>
+            <div>
+              <dt>Timeouts</dt>
+              <dd id="mod-timeouts">–</dd>
+            </div>
+            <div>
+              <dt>Bans</dt>
+              <dd id="mod-bans">–</dd>
+            </div>
+            <div id="links-failed-item">
+              <dt>Failed</dt>
+              <dd id="links-failed">–</dd>
+            </div>
+            <div>
+              <dt>Pending</dt>
+              <dd id="links-pending">–</dd>
+            </div>
+          </dl>
+          <button id="mod-view" class="btn btn-small mod-view" type="button">
+            View actions
+          </button>
+        </details>
+      </section>
 
-        <p id="error-banner" class="banner" role="status" hidden></p>
+      <section class="panels">
+        <article class="panel">
+          <header class="panel-head">
+            <h2 id="top-title">Top commands</h2>
+            <span class="legend"
+              ><span><i class="legend-twitch"></i>Twitch</span
+              ><span><i class="legend-youtube"></i>YouTube</span></span
+            >
+            <button id="top-all" class="btn btn-small" type="button">
+              See all
+            </button>
+          </header>
+          <ol id="top-list" class="top-list"></ol>
+        </article>
 
-        <section class="kpis" aria-label="Stream summary">
-            <article class="kpi">
-                <h2 id="uptime-label">Uptime</h2>
-                <p id="kpi-uptime" class="kpi-value">–</p>
-                <p id="kpi-uptime-sub" class="kpi-sub"></p>
-            </article>
-            <article class="kpi">
-                <h2>Commands used</h2>
-                <p id="kpi-uses" class="kpi-value">–</p>
-                <p id="kpi-uses-sub" class="kpi-sub"></p>
-            </article>
-            <article class="kpi">
-                <h2>Regulars</h2>
-                <p id="kpi-regulars" class="kpi-value">–</p>
-                <p id="kpi-regulars-sub" class="kpi-sub"></p>
-            </article>
-            <details id="links-card" class="links-card">
-                <summary>
-                    <span id="links-title" class="links-title">Mod actions</span>
-                    <span id="links-summary" class="links-summary">–</span>
-                </summary>
-                <dl class="links-detail">
-                    <div><dt>Links removed</dt><dd id="links-removed">–</dd></div>
-                    <div><dt>Words deleted</dt><dd id="mod-deleted">–</dd></div>
-                    <div><dt>Timeouts</dt><dd id="mod-timeouts">–</dd></div>
-                    <div><dt>Bans</dt><dd id="mod-bans">–</dd></div>
-                    <div id="links-failed-item"><dt>Failed</dt><dd id="links-failed">–</dd></div>
-                    <div><dt>Pending</dt><dd id="links-pending">–</dd></div>
-                </dl>
-                <button id="mod-view" class="btn btn-small mod-view" type="button">View actions</button>
-                </details>
-        </section>
-
-        <section class="panels">
-            <article class="panel">
-                <header class="panel-head">
-                    <h2 id="top-title">Top commands</h2>
-                    <span class="legend"><span><i class="legend-twitch"></i>Twitch</span><span><i class="legend-youtube"></i>YouTube</span></span>
-                    <button id="top-all" class="btn btn-small" type="button">See all</button>
-                </header>
-                <ol id="top-list" class="top-list"></ol>
-            </article>
-
-            <article class="panel panel-commands">
-                <header class="panel-head">
-                    <h2>Commands <span id="command-count" class="muted"></span></h2>
-                    <button id="add-button" class="btn btn-primary btn-small" type="button">+ Add</button>
-                </header>
-                <input id="search" class="search" type="search" placeholder="Search commands" aria-label="Search commands">
-                <ul id="command-list" class="command-list"></ul>
-            </article>
-        </section>
+        <article class="panel panel-commands">
+          <header class="panel-head">
+            <h2>Commands <span id="command-count" class="muted"></span></h2>
+            <button
+              id="add-button"
+              class="btn btn-primary btn-small"
+              type="button"
+            >
+              + Add
+            </button>
+          </header>
+          <details id="commands-menu" class="commands-menu">
+            <summary>Choose a command</summary>
+            <div class="commands-dropdown">
+              <input
+                id="search"
+                class="search"
+                type="search"
+                placeholder="Search commands"
+                aria-label="Search commands"
+              />
+              <ul id="command-list" class="command-list"></ul>
+            </div>
+          </details>
+        </article>
+      </section>
     </div>
 
     <!-- Add / edit command -->
     <dialog id="editor" class="editor">
-        <form id="editor-form" method="dialog">
-            <header class="editor-head">
-                <h2 id="editor-title">New command</h2>
-                <button class="btn btn-ghost" type="button" data-close>Close</button>
-            </header>
+      <form id="editor-form" method="dialog">
+        <header class="editor-head">
+          <h2 id="editor-title">New command</h2>
+          <button class="btn btn-ghost" type="button" data-close>Close</button>
+        </header>
 
-            <label id="editor-name-field" class="field">
-                <span>Name</span>
-                <div class="name-input">
-                    <span class="bang">!</span>
-                    <input id="editor-name" maxlength="32" pattern="[A-Za-z0-9_]{1,32}" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-                </div>
-            </label>
+        <label id="editor-name-field" class="field">
+          <span>Name</span>
+          <div class="name-input">
+            <span class="bang">!</span>
+            <input
+              id="editor-name"
+              maxlength="32"
+              pattern="[A-Za-z0-9_]{1,32}"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              required
+            />
+          </div>
+        </label>
 
-            <label class="field">
-                <span>Response <span id="editor-count" class="muted"></span></span>
-                <textarea id="editor-response" rows="3" maxlength="400" required></textarea>
-            </label>
+        <label class="field">
+          <span>Response <span id="editor-count" class="muted"></span></span>
+          <textarea
+            id="editor-response"
+            rows="3"
+            maxlength="400"
+            required
+          ></textarea>
+        </label>
 
-            <div id="editor-extra" hidden>
-                <div class="toggle-row">
-                    <span>Enabled</span>
-                    <button id="editor-enabled" class="switch" type="button" role="switch" aria-checked="true">
-                        <span class="switch-thumb"></span>
-                    </button>
-                </div>
+        <div id="editor-extra" hidden>
+          <div class="toggle-row">
+            <span>Enabled</span>
+            <button
+              id="editor-enabled"
+              class="switch"
+              type="button"
+              role="switch"
+              aria-checked="true"
+            >
+              <span class="switch-thumb"></span>
+            </button>
+          </div>
 
-                <div class="field">
-                    <span>Aliases</span>
-                    <ul id="editor-aliases" class="alias-list"></ul>
-                    <div class="alias-add">
-                        <div class="name-input">
-                            <span class="bang">!</span>
-                            <input id="alias-input" maxlength="32" placeholder="new alias" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="New alias">
-                        </div>
-                        <button id="alias-add" class="btn" type="button">Add alias</button>
-                    </div>
-                </div>
+          <div class="field">
+            <span>Aliases</span>
+            <ul id="editor-aliases" class="alias-list"></ul>
+            <div class="alias-add">
+              <div class="name-input">
+                <span class="bang">!</span>
+                <input
+                  id="alias-input"
+                  maxlength="32"
+                  placeholder="new alias"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  aria-label="New alias"
+                />
+              </div>
+              <button id="alias-add" class="btn" type="button">
+                Add alias
+              </button>
             </div>
+          </div>
+        </div>
 
-            <p id="editor-error" class="form-error" role="alert"></p>
+        <p id="editor-error" class="form-error" role="alert"></p>
 
-            <footer class="editor-actions">
-                <button id="editor-delete" class="btn btn-danger" type="button" hidden>Delete</button>
-                <button id="editor-save" class="btn btn-primary" type="submit">Save</button>
-            </footer>
-        </form>
+        <footer class="editor-actions">
+          <button
+            id="editor-delete"
+            class="btn btn-danger"
+            type="button"
+            hidden
+          >
+            Delete
+          </button>
+          <button id="editor-save" class="btn btn-primary" type="submit">
+            Save
+          </button>
+        </footer>
+      </form>
     </dialog>
 
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -165,5 +265,5 @@
     <script src="commandstats.js" type="module"></script>
     <script src="bookmarks.js" type="module"></script>
     <script src="modactions.js" type="module"></script>
-</body>
+  </body>
 </html>

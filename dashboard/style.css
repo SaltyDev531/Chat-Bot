@@ -198,10 +198,46 @@ button, input, textarea { font: inherit; color: inherit; }
     overflow-y: auto;
     overscroll-behavior: contain;
     min-height: 0;
-    flex: 1;
+    max-height: 220px;
     margin-right: -6px;
     padding-right: 6px;
 }
+
+.commands-menu { position: relative; }
+.commands-menu summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--tap);
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+}
+
+.commands-menu summary::-webkit-details-marker { display: none;}
+.commands-menu summary::after { content: "▸"; color: var(--muted); transition: transform 150ms ease ;}
+.commands-menu[open] summary::after { transform: rotate(90deg); }
+
+.commands-dropdown {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 10;
+    display: grid;
+    gap: var(--gap);
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+
+}
+
 .command-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -337,7 +373,7 @@ button, input, textarea { font: inherit; color: inherit; }
     .kpis { grid-template-columns: repeat(2, 1fr); }
     .kpis > .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .panels { grid-template-columns: 1fr; }
-    .command-list { overflow: visible; }
+    .command-list { max-height: 50vh; }
     #updated { display: none; }
 }
 
