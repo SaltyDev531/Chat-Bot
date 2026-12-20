@@ -8,26 +8,9 @@ Optional extras, all sharing the same database:
 - **Dashboard:** a web page for stream stats, commands, and Regulars that works on a phone, a desktop browser, or a Raspberry Pi touchscreen.
 - **Discord go-live posts:** one message in a Discord channel with the current Twitch and YouTube links when the stream starts.
 
-## Screenshots
+## Dashboard
 
-The dashboard works on a phone, a desktop browser, or a Raspberry Pi touchscreen. These images use sample data.
-
-![The main dashboard: stream status, uptime, command uses, regulars, top commands, and the command list](docs/screenshots/dashboard.png)
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/mod-actions.png" alt="Mod actions window listing removed links and word-rule actions"><br><sub><b>Mod actions:</b> every link and word-rule action in the current stream.</sub></td>
-    <td width="50%"><img src="docs/screenshots/bookmarks.png" alt="Bookmarks window grouped by stream with VOD links"><br><sub><b>Bookmarks:</b> notes and stream times, with VOD open and download buttons.</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/command-stats.png" alt="Command usage bars split by Twitch and YouTube"><br><sub><b>Command stats:</b> uses per command, split by Twitch and YouTube.</sub></td>
-    <td width="50%"><img src="docs/screenshots/regulars.png" alt="Regulars window with active and removed tabs"><br><sub><b>Regulars:</b> add or remove viewers who may post links.</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/command-editor.png" alt="New command editor"><br><sub><b>Commands:</b> add and edit commands without touching chat.</sub></td>
-    <td width="50%"><img src="docs/screenshots/dashboard-mobile.png" alt="The dashboard on a phone" width="260"><br><sub><b>Mobile:</b> the same dashboard on a phone over Tailscale.</sub></td>
-  </tr>
-</table>
+To view the dashboard without installing and setting the bot up for yourself. Check out the live demo at [Saltdev531.dev](https://saltydev531.dev/bot/demo) it stays up to date with any changes to this projects dashboard.
 
 ## What you need
 
@@ -87,19 +70,19 @@ pnpm start
 
 ## Optional settings and commands
 
-| Setting | How it works |
-| --- | --- |
-| `TWITCH_AUTO_COMMANDS` | Blank disables automatic posts. For rotation, enter comma-separated primary saved command names, such as `hello,links`. Save the commands before enabling them. |
-| `TWITCH_AUTO_MIN_LINES` | Minimum number of eligible chat messages. Defaults to `5`. |
-| `TWITCH_AUTO_WINDOW_SECONDS` | Rolling window for chat messages. Defaults to `600` seconds. |
-| `TWITCH_AUTO_COOLDOWN_SECONDS` | Shared cooldown between auto-posts. Defaults to `1200` seconds. |
-| `TWITCH_FIRST_CHAT_WELCOME` | Set `false` to disable first-chat welcomes. |
-| `TWITCH_WORD_MODERATION_MODE` | Keep `preview` until you have reviewed the rules in `src/moderation/wordModeration.ts`. |
-| `TWITCH_LINK_TIMEOUT_MODE` | `preview` (default) only logs the timeouts the bot would give. `enforce` applies them: first link is a deletion only, then 30 seconds, 2 minutes, 10 minutes, and 30 minutes for each repeat in the same stream. Needs the `moderator:manage:banned_users` scope, which `pnpm twitch:authorize` already grants. |
-| `TWITCH_REGULARS_ENABLED` | Defaults to `false`. Set `true` and rerun `pnpm twitch:authorize` to grant the bot the follower-read scope used for automatic Regular qualification. |
-| `TWITCH_REGULARS_MIN_STREAMS` | Streams a viewer must chat in before automatic Regular qualification. Defaults to `3`. |
-| `TWITCH_REGULARS_WINDOW_DAYS` | How many days back those streams count. Participation older than this is discarded. Defaults to `30`. |
-| `TWITCH_REGULARS_MIN_FOLLOW_DAYS` | How many days a viewer must have followed the channel. Defaults to `30`. |
+| Setting                           | How it works                                                                                                                                                                                                                                                                                                    |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TWITCH_AUTO_COMMANDS`            | Blank disables automatic posts. For rotation, enter comma-separated primary saved command names, such as `hello,links`. Save the commands before enabling them.                                                                                                                                                 |
+| `TWITCH_AUTO_MIN_LINES`           | Minimum number of eligible chat messages. Defaults to `5`.                                                                                                                                                                                                                                                      |
+| `TWITCH_AUTO_WINDOW_SECONDS`      | Rolling window for chat messages. Defaults to `600` seconds.                                                                                                                                                                                                                                                    |
+| `TWITCH_AUTO_COOLDOWN_SECONDS`    | Shared cooldown between auto-posts. Defaults to `1200` seconds.                                                                                                                                                                                                                                                 |
+| `TWITCH_FIRST_CHAT_WELCOME`       | Set `false` to disable first-chat welcomes.                                                                                                                                                                                                                                                                     |
+| `TWITCH_WORD_MODERATION_MODE`     | Keep `preview` until you have reviewed the rules in `src/moderation/wordModeration.ts`.                                                                                                                                                                                                                         |
+| `TWITCH_LINK_TIMEOUT_MODE`        | `preview` (default) only logs the timeouts the bot would give. `enforce` applies them: first link is a deletion only, then 30 seconds, 2 minutes, 10 minutes, and 30 minutes for each repeat in the same stream. Needs the `moderator:manage:banned_users` scope, which `pnpm twitch:authorize` already grants. |
+| `TWITCH_REGULARS_ENABLED`         | Defaults to `false`. Set `true` and rerun `pnpm twitch:authorize` to grant the bot the follower-read scope used for automatic Regular qualification.                                                                                                                                                            |
+| `TWITCH_REGULARS_MIN_STREAMS`     | Streams a viewer must chat in before automatic Regular qualification. Defaults to `3`.                                                                                                                                                                                                                          |
+| `TWITCH_REGULARS_WINDOW_DAYS`     | How many days back those streams count. Participation older than this is discarded. Defaults to `30`.                                                                                                                                                                                                           |
+| `TWITCH_REGULARS_MIN_FOLLOW_DAYS` | How many days a viewer must have followed the channel. Defaults to `30`.                                                                                                                                                                                                                                        |
 
 YouTube, dashboard, and Discord settings are covered in their own sections below.
 
@@ -247,15 +230,15 @@ Use a separate Google account with its own YouTube channel for the bot. In the s
 
 ### Configure and authorize
 
-| Setting | How it works |
-| --- | --- |
-| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | The Desktop app client from Google Cloud. |
-| `YOUTUBE_REDIRECT_URI` | Defaults to `http://127.0.0.1:8080`. Nothing needs to listen there. |
-| `YOUTUBE_CHANNEL_ID` | The streamer's channel ID. The bot watches this channel for live streams. |
-| `YOUTUBE_VIDEO_ID` | Optional. Use one specific stream's chat instead of auto-detecting, for example an unlisted test stream. Clear it afterward. |
-| `YOUTUBE_MIN_POLL_SECONDS` | Fastest chat check. Defaults to `10`. |
-| `YOUTUBE_OFFLINE_CHECK_SECONDS` | How often to look for a new stream while offline. Defaults to `300`. |
-| `YOUTUBE_DAILY_QUOTA` | API units the bot allows itself per day, out of Google's default 10,000. Defaults to `9000`. |
+| Setting                                      | How it works                                                                                                                 |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | The Desktop app client from Google Cloud.                                                                                    |
+| `YOUTUBE_REDIRECT_URI`                       | Defaults to `http://127.0.0.1:8080`. Nothing needs to listen there.                                                          |
+| `YOUTUBE_CHANNEL_ID`                         | The streamer's channel ID. The bot watches this channel for live streams.                                                    |
+| `YOUTUBE_VIDEO_ID`                           | Optional. Use one specific stream's chat instead of auto-detecting, for example an unlisted test stream. Clear it afterward. |
+| `YOUTUBE_MIN_POLL_SECONDS`                   | Fastest chat check. Defaults to `10`.                                                                                        |
+| `YOUTUBE_OFFLINE_CHECK_SECONDS`              | How often to look for a new stream while offline. Defaults to `300`.                                                         |
+| `YOUTUBE_DAILY_QUOTA`                        | API units the bot allows itself per day, out of Google's default 10,000. Defaults to `9000`.                                 |
 
 ```bash
 pnpm youtube:authorize
@@ -279,15 +262,15 @@ Open `http://127.0.0.1:3000`. It shows live status for Twitch and YouTube, uptim
 - **Mod actions:** the bar under the summary cards counts what the bot did to chat this stream (links removed, word-rule deletions, timeouts, bans, and failures). Open it and tap **View actions** to see each one: who, which rule or domain, and the removed message's text. The list starts fresh with each stream, and records are deleted after 30 days.
 - **Delete and Remove** take two taps, so a stray touch can't undo anything.
 
-| Setting | How it works |
-| --- | --- |
-| `DASHBOARD_USERS` | Who can sign in from other devices, as `name:key,name:key`. Keys must be at least 24 characters; make one with `openssl rand -base64 32`. |
-| `DASHBOARD_TAILSCALE_USERS` | Signs people in automatically through their Tailscale account, as `email:name,email:name`, for example `you@gmail.com:name`. Use the email each person signs in to Tailscale with. No key needed. |
-| `DASHBOARD_TITLE` | Name shown in the browser tab and on the sign-in page. Defaults to `Chat Bot`. |
-| `DASHBOARD_HOST` | Defaults to `127.0.0.1` (this machine only). Use `0.0.0.0` to allow Tailscale devices. |
-| `DASHBOARD_PORT` | Defaults to `3000`. |
-| `DASHBOARD_TRUST_LOCAL` | Defaults to `true`, so a browser on the same machine (like a Pi touchscreen) doesn't need a key. Set `false` to require one. |
-| `DASHBOARD_ALLOW_ANY_NETWORK` | Defaults to `false`. Only this machine and Tailscale addresses (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`) are accepted; everything else gets a 403. Leave it off unless you know you need it. |
+| Setting                                                                    | How it works                                                                                                                                                                                                |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DASHBOARD_USERS`                                                          | Who can sign in from other devices, as `name:key,name:key`. Keys must be at least 24 characters; make one with `openssl rand -base64 32`.                                                                   |
+| `DASHBOARD_TAILSCALE_USERS`                                                | Signs people in automatically through their Tailscale account, as `email:name,email:name`, for example `you@gmail.com:name`. Use the email each person signs in to Tailscale with. No key needed.           |
+| `DASHBOARD_TITLE`                                                          | Name shown in the browser tab and on the sign-in page. Defaults to `Chat Bot`.                                                                                                                              |
+| `DASHBOARD_HOST`                                                           | Defaults to `127.0.0.1` (this machine only). Use `0.0.0.0` to allow Tailscale devices.                                                                                                                      |
+| `DASHBOARD_PORT`                                                           | Defaults to `3000`.                                                                                                                                                                                         |
+| `DASHBOARD_TRUST_LOCAL`                                                    | Defaults to `true`, so a browser on the same machine (like a Pi touchscreen) doesn't need a key. Set `false` to require one.                                                                                |
+| `DASHBOARD_ALLOW_ANY_NETWORK`                                              | Defaults to `false`. Only this machine and Tailscale addresses (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`) are accepted; everything else gets a 403. Leave it off unless you know you need it.                 |
 | `LOG_UNIT_BOT`, `LOG_UNIT_DASHBOARD`, `LOG_UNIT_UPDATE`, `LOG_UNIT_BACKUP` | systemd service names the Logs window reads with `journalctl`. They default to `chat-bot`, `chat-bot-dashboard`, `chat-bot-update`, and `chat-bot-backup`. Set them if your services are named differently. |
 
 With `DASHBOARD_TAILSCALE_USERS`, the dashboard asks the machine's Tailscale (`tailscale whois`) who owns the device that's connecting. If that account is on the list, they're signed in with no sign-in screen, and the top bar shows `name · Tailscale`. Anyone else still sees the key sign-in, and the log names the Tailscale account so you can add it. Keys keep working as a backup.
@@ -300,11 +283,11 @@ The dashboard reads from the database, so stream stats appear once the Twitch bo
 
 The **Download** button in Bookmarks saves a stream's VOD to the computer you're browsing from, not to the bot machine. That computer needs a one-time install. The files are in `tools/vod-handler/`; copy that folder to the computer if you browse from somewhere other than the bot machine.
 
-| Your computer | Install |
-| --- | --- |
-| Fedora or another Linux with `dnf` | `./install.sh` |
-| macOS (needs [Homebrew](https://brew.sh)) | `./install-macos.sh` |
-| Windows 10 or 11 | `powershell -ExecutionPolicy Bypass -File .\install-windows.ps1` |
+| Your computer                             | Install                                                          |
+| ----------------------------------------- | ---------------------------------------------------------------- |
+| Fedora or another Linux with `dnf`        | `./install.sh`                                                   |
+| macOS (needs [Homebrew](https://brew.sh)) | `./install-macos.sh`                                             |
+| Windows 10 or 11                          | `powershell -ExecutionPolicy Bypass -File .\install-windows.ps1` |
 
 Each installer adds `yt-dlp` and `ffmpeg` if they're missing, then registers a `chatbot-vod://` link handler so your browser can hand the VOD to your computer. On other Linux distributions, install `yt-dlp`, `ffmpeg`, and `libnotify` yourself, then run the last three lines of `install.sh`.
 
@@ -325,18 +308,19 @@ When the stream goes live on Twitch or YouTube, the bot posts one message to a D
 
 To set it up, open the Discord channel's settings → **Integrations → Webhooks → New Webhook**, then copy the webhook URL into `.env`. Treat the URL like a password; anyone who has it can post in that channel.
 
-| Setting | How it works |
-| --- | --- |
-| `DISCORD_WEBHOOK_URL` | The webhook URL. When it's set, `pnpm start` includes the notifier. |
-| `DISCORD_PING` | Blank for no ping, `everyone`, `here`, or a role ID. To get a role ID, turn on **User Settings → Advanced → Developer Mode**, then right-click the role under **Server Settings → Roles** and choose **Copy Role ID**. |
-| `DISCORD_CHECK_SECONDS` | How often to check for a live stream. Defaults to `60`. |
-| `DISCORD_WAIT_SECONDS` | After one platform goes live, how long to wait for the other so one post can include both links. Defaults to `90`. |
-| `DISCORD_END_GRACE_SECONDS` | How long the stream must be offline before the post is marked ended. Defaults to `600`. |
+| Setting                     | How it works                                                                                                                                                                                                           |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DISCORD_WEBHOOK_URL`       | The webhook URL. When it's set, `pnpm start` includes the notifier.                                                                                                                                                    |
+| `DISCORD_PING`              | Blank for no ping, `everyone`, `here`, or a role ID. To get a role ID, turn on **User Settings → Advanced → Developer Mode**, then right-click the role under **Server Settings → Roles** and choose **Copy Role ID**. |
+| `DISCORD_CHECK_SECONDS`     | How often to check for a live stream. Defaults to `60`.                                                                                                                                                                |
+| `DISCORD_WAIT_SECONDS`      | After one platform goes live, how long to wait for the other so one post can include both links. Defaults to `90`.                                                                                                     |
+| `DISCORD_END_GRACE_SECONDS` | How long the stream must be offline before the post is marked ended. Defaults to `600`.                                                                                                                                |
 
 ```bash
 pnpm discord:test           # posts a sample message without a ping
 pnpm discord:test --ping    # same, with DISCORD_PING
 ```
+
 To change how the post looks, edit `src/discord/announcement.ts`.
 
 ## Development and troubleshooting
