@@ -8,11 +8,12 @@ type Ping = 'none' | 'here' | 'everyone' | 'role';
 function settings() {
     const token = process.env.DISCORD_BOT_TOKEN?.trim();
     const channelId = process.env.DISCORD_ANNOUNCE_CHANNEL_ID?.trim();
-    const ping = process.env.DISCORD_PING?.trim() ?? '';
+    // Separate from DISCORD_PING, which is who go-live posts ping.
+    const role = process.env.DISCORD_ANNOUNCE_ROLE_ID?.trim() ?? '';
     return {
         token,
         channelId: channelId && /^\d{5,25}$/.test(channelId) ? channelId : undefined,
-        roleId: /^\d{5,25}$/.test(ping) ? ping : undefined,
+        roleId: /^\d{5,25}$/.test(role) ? role : undefined,
     };
 }
 
@@ -72,7 +73,7 @@ export async function postAnnouncement(body: unknown): Promise<{ ok: boolean; me
     const ping = input.ping as Ping;
     if (!text) return { ok: false, message: 'Write a message first.' };
     if (!['none', 'here', 'everyone', 'role'].includes(ping)) return { ok: false, message: 'Choose who to ping.' };
-    if (ping === 'role' && !roleId) return { ok: false, message: 'DISCORD_PING is not a role ID.' };
+    if (ping === 'role' && !roleId) return { ok: false, message: 'Set DISCORD_ANNOUNCE_ROLE_ID to a role ID.' };
 
     const prefix = ping === 'none' ? '' : ping === 'role' ? `<@&${roleId}>\n` : `@${ping}\n`;
     // Pings come only from the dropdown, so an @everyone typed in the message stays plain text.
