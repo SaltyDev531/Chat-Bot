@@ -6,6 +6,7 @@ const $ = (id) => document.getElementById(id);
 const state = {
   summary: null,
   user: null,
+  via: null,
   lastOk: 0,
   editing: null, // command name being edited, or null when adding
   bootId: null,
@@ -185,8 +186,12 @@ function render() {
   const userButton = $("user-button");
   userButton.hidden = !state.user;
   userButton.textContent =
-    state.user === "pi-screen" ? "Pi screen" : `${state.user} · Sign out`;
-  userButton.disabled = state.user === "pi-screen";
+    state.via === "local"
+      ? "Pi screen"
+      : state.via === "tailscale"
+        ? `${state.user} · Tailscale`
+        : `${state.user} · Sign out`;
+  userButton.disabled = state.via !== "key";
 
   renderTop(scope);
   renderCommands();
@@ -306,6 +311,7 @@ async function refresh() {
     state.bootId = summary.bootId ?? state.bootId;
     state.summary = summary;
     state.user = summary.user;
+    state.via = summary.via;
     state.lastOk = Date.now();
     const banner = $("error-banner");
     const warnings = summary.warnings ?? [];
@@ -519,7 +525,7 @@ function wireLogin() {
   });
 
   $("user-button").addEventListener("click", async () => {
-    if (state.user === "pi-screen") return;
+    if (state.via !== "key") return;
     await api("/api/logout", {}).catch(() => {});
     state.summary = null;
     state.user = null;

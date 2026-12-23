@@ -87,7 +87,8 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     }
 
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
-    const user = identify(req);
+    const identity = await identify(req);
+    const user = identity?.user;
 
     if (req.method === 'GET' || req.method === 'HEAD') {
         const entry = staticFiles[path];
@@ -99,14 +100,14 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
         }
 
         if (path === '/api/me') {
-            sendJson(res, user ? 200 : 401, { user: user ?? null });
+            sendJson(res, user ? 200 : 401, { user: user ?? null, via: identity?.via ?? null });
             return;
         }
 
         if (path === '/api/summary') {
             if (!user) return sendJson(res, 401, { error: 'Sign in first.' });
             try {
-                sendJson(res, 200, { ...(await getDashboardSummary()), user, bootId });
+                sendJson(res, 200, { ...(await getDashboardSummary()), user, via: identity?.via, bootId });
             } catch (error: unknown) {
                 console.error('[DASHBOARD] Could not load summary:', error);
                 sendJson(res, 503, { error: 'Database unavailable.' });
