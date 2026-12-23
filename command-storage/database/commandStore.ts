@@ -185,3 +185,7 @@ export async function saveTwitchToken(
         ],
     );
 }
+export async function listEnabledCommandNames(): Promise<string[]> {
+    const result = await pool.query<{ name: string }>('SELECT name FROM commands WHERE enabled ORDER BY name');
+    return result.rows.map(row => row.name);
+}
