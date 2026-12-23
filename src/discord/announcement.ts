@@ -38,6 +38,18 @@ function previewUrl(twitchUrl: string | null): string | undefined {
   return `https://static-cdn.jtvnw.net/previews-ttv/live_user_${login}-1280x720.jpg?t=${Date.now()}`;
 }
 
+// The video's own thumbnail. The large size doesn't exist for every video, so check before using it.
+async function youtubeThumbnail(youtubeUrl: string | null): Promise<string | undefined> {
+  const id = youtubeUrl?.match(/youtu\.be\/([A-Za-z0-9_-]{11})/)?.[1];
+  if (!id) return undefined;
+  const base = `https://i.ytimg.com/vi/${id}`;
+  const large = await fetch(`${base}/maxresdefault.jpg`, {
+    method: "HEAD",
+    signal: AbortSignal.timeout(5_000),
+  }).then((response) => response.ok, () => false);
+  return `${base}/${large ? "maxresdefault" : "hqdefault"}.jpg`;
+}
+
 // Keeps user-provided text from closing the code block early.
 const safe = (s: string) => s.replace(/`/g, "'");
 
@@ -54,7 +66,9 @@ function terminalBlock(info: LiveInfo, live: boolean): string {
   return "```ansi\n" + lines.join("\n") + "\n```";
 }
 
-export function buildAnnouncement(info: LiveInfo): DiscordMessage {
+export async function buildAnnouncement(
+  info: LiveInfo,
+): Promise<DiscordMessage> {
   if (info.ended) {
     return {
       // Editing never re-sends the ping, so it's safe to drop it here.
@@ -75,7 +89,8 @@ export function buildAnnouncement(info: LiveInfo): DiscordMessage {
   }
 
   const { text, allowed } = ping();
-  const image = previewUrl(info.twitchUrl);
+  const image =
+    (await youtubeThumbnail(info.youtubeUrl)) ?? previewUrl(info.twitchUrl);
   const links = [
     info.twitchUrl ? `[Twitch](${info.twitchUrl})` : null,
     info.youtubeUrl ? `[YouTube](${info.youtubeUrl})` : null,

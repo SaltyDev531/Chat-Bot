@@ -84,6 +84,8 @@ async function youtubeLiveVideo(): Promise<string | null> {
 }
 
 let firstSeenLiveAt: number | null = null;
+// Redraw an open post once after a restart, so changes to its look show up mid-stream.
+let refreshed = false;
 
 async function check(): Promise<void> {
     const broadcaster = await getBroadcaster();
@@ -109,7 +111,7 @@ async function check(): Promise<void> {
     if (!live) {
         firstSeenLiveAt = null;
         if (open && Date.now() - open.last_live_at.getTime() >= endGraceMs) {
-            await editMessage(open.message_id, buildAnnouncement(info(true, open.title)));
+            await editMessage(open.message_id, await buildAnnouncement(info(true, open.title)));
             await pool.query('UPDATE discord_live_announcements SET ended_at = NOW() WHERE id = $1', [open.id]);
             console.log('[DISCORD] Stream ended. Updated the announcement.');
         }
@@ -123,9 +125,17 @@ async function check(): Promise<void> {
         // Still live: add any platform that started after the post.
         const addedTwitch = twitchId && twitchId !== open.twitch_stream_id;
         const addedYouTube = youtubeVideoId && youtubeVideoId !== open.youtube_video_id;
-        if (addedTwitch || addedYouTube) {
-            await editMessage(open.message_id, buildAnnouncement(info(false, title)));
-            console.log(`[DISCORD] Added ${addedTwitch ? 'Twitch' : 'YouTube'} link to the announcement.`);
+        // Not while Twitch is unknown, which would drop its link from the post.
+        const refresh = !refreshed && twitch !== undefined;
+        if (addedTwitch || addedYouTube || refresh) {
+            const current = info(false, title);
+            // Keep a YouTube link that's already posted, even if its status hasn't caught up since the restart.
+            if (!current.youtubeUrl && open.youtube_video_id) current.youtubeUrl = `https://youtu.be/${open.youtube_video_id}`;
+            await editMessage(open.message_id, await buildAnnouncement(current));
+            if (refresh) refreshed = true;
+            console.log(addedTwitch || addedYouTube
+                ? `[DISCORD] Added ${addedTwitch ? 'Twitch' : 'YouTube'} link to the announcement.`
+                : '[DISCORD] Refreshed the open announcement.');
         }
         await pool.query(`
             UPDATE discord_live_announcements
@@ -145,12 +155,13 @@ async function check(): Promise<void> {
     const bothLive = Boolean(twitch) && Boolean(youtubeVideoId);
     if (!bothLive && Date.now() - firstSeenLiveAt < waitMs) return;
 
-    const message = await postMessage(buildAnnouncement(info(false, title)));
+    const message = await postMessage(await buildAnnouncement(info(false, title)));
     await pool.query(`
         INSERT INTO discord_live_announcements (message_id, twitch_stream_id, youtube_video_id, title)
         VALUES ($1, $2, $3, $4)
     `, [message.id, twitchId, youtubeVideoId, title]);
     firstSeenLiveAt = null;
+    refreshed = true;
     console.log(`[DISCORD] Posted go-live announcement (${[twitch ? 'Twitch' : null, youtubeVideoId ? 'YouTube' : null].filter(Boolean).join(' + ')}).`);
 }
 
