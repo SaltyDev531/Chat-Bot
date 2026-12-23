@@ -1,4 +1,5 @@
 import { tryUseCommand } from './commandCooldowns.ts';
+import { scheduleReply } from './scheduleCommand.ts';
 import type { SavedCommandUse } from './commandUsage.ts';
 import { isReservedCommand, managementCommands } from './commandNames.ts';
 
@@ -44,6 +45,17 @@ export async function handleCommand(
     // Normal saved commands are available to everyone.
     if (!managementCommands.has(commandName)) {
         if (isReservedCommand(commandName)) return;
+
+        // A saved schedule answers !schedule; without one, a saved command of that name still works.
+        if (commandName === 'schedule') {
+            const reply = await scheduleReply();
+            if (reply) {
+                const allowed = context.canManageCommands ||
+                    tryUseCommand(context.platform, context.channel, commandName, DEFAULT_COOLDOWN_SECONDS);
+                return allowed ? reply : undefined;
+            }
+        }
+
         const command = await getCommand(commandName);
 
         if (!command || !command.enabled) {

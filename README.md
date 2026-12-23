@@ -332,6 +332,8 @@ Owners get a **Discord** tab for writing announcements, posted by your own Disco
 
 The **Schedule** tab keeps one message per week: saving again edits that message. It posts to `DISCORD_SCHEDULE_CHANNEL_ID` (or the announcement channel if blank) and can ping `DISCORD_SCHEDULE_ROLE_ID` when the message is first posted. Dates and times appear in each viewer's own time zone.
 
+`!schedule` in Twitch or YouTube chat lists the next three saved streams. Chat can't convert time zones, so it uses `SCHEDULE_TIMEZONE` (or the computer's zone) and names it. With nothing upcoming, a saved `!schedule` command answers instead, if you have one.
+
 ## Development and troubleshooting
 
 - **`pnpm dev`:** Run the bot in watch mode. This connects to Twitch, so use a test channel during development.
