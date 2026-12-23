@@ -312,6 +312,7 @@ async function refresh() {
     state.summary = summary;
     state.user = summary.user;
     state.via = summary.via;
+    document.body.dataset.role = summary.role ?? "";
     state.lastOk = Date.now();
     const banner = $("error-banner");
     const warnings = summary.warnings ?? [];

@@ -9,7 +9,7 @@ import { streamLogs } from './dashboard/logs.ts';
 import { listRegulars, runRegularAction } from './dashboard/regulars.ts';
 import { listBookmarkGroups, runBookmarkAction } from './dashboard/bookmarks.ts';
 import { getModActionList } from './dashboard/modActions.ts';
-import { describeAccess, identify, isAllowedNetwork, isSameOriginWrite, login, logout } from './dashboard/auth.ts';
+import { describeAccess, identify, isAllowedNetwork, isSameOriginWrite, login, logout, roleOf } from './dashboard/auth.ts';
 
 // Defaults to this machine only. Set DASHBOARD_HOST=0.0.0.0 to also allow Tailscale devices.
 const host = process.env.DASHBOARD_HOST?.trim() || '127.0.0.1';
@@ -89,6 +89,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
     const identity = await identify(req);
     const user = identity?.user;
+    const role = user ? roleOf(user) : null;
 
     if (req.method === 'GET' || req.method === 'HEAD') {
         const entry = staticFiles[path];
@@ -100,14 +101,14 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
         }
 
         if (path === '/api/me') {
-            sendJson(res, user ? 200 : 401, { user: user ?? null, via: identity?.via ?? null });
+            sendJson(res, user ? 200 : 401, { user: user ?? null, via: identity?.via ?? null, role });
             return;
         }
 
         if (path === '/api/summary') {
             if (!user) return sendJson(res, 401, { error: 'Sign in first.' });
             try {
-                sendJson(res, 200, { ...(await getDashboardSummary()), user, via: identity?.via, bootId });
+                sendJson(res, 200, { ...(await getDashboardSummary()), user, via: identity?.via, role, bootId });
             } catch (error: unknown) {
                 console.error('[DASHBOARD] Could not load summary:', error);
                 sendJson(res, 503, { error: 'Database unavailable.' });
@@ -150,6 +151,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
 
         if (path === '/api/logs' && req.method === 'GET') {
             if (!user) return sendJson(res, 401, { error: 'Sign in first.' });
+            if (role !== 'owner') return sendJson(res, 403, { error: 'Only owners can view logs.' });
             const source = new URL(req.url ?? '/', 'http://localhost').searchParams.get('source');
             streamLogs(req, res, source, securityHeaders);
             return;

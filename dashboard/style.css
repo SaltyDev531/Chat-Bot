@@ -25,6 +25,8 @@
 html, body { margin: 0; height: 100%; }
 body { overflow: hidden; user-select: none; }
 [hidden] { display: none !important; }
+/* Logs are for owners only. The server enforces this too. */
+body[data-role="mod"] #button-container { display: none; }
 h1, h2, p { margin: 0; }
 button, input, textarea { font: inherit; color: inherit; }
 .muted { color: var(--muted); }
