@@ -90,6 +90,17 @@ The timer checks on incoming chat and can run while offline. It sends at most on
 
 Owners can also change the welcome message, link warning, and auto-post settings from the dashboard's **Settings** tab. The bot picks up changes within about 10 seconds. A value changed there overrides `.env` until you press **Use .env values**.
 
+### Command variables
+
+Saved command responses can include these:
+
+| Variable | Becomes |
+| --- | --- |
+| `{user}` | whoever typed the command |
+| `{target}` | the first name typed after it (`@` optional), or `{user}` if there isn't one |
+
+For example, with `!addcommand hug {user} gives {target} a hug`, typing `!hug @Sam` replies with both names. A command posted automatically uses the bot's name for both.
+
 ## Running everything
 
 ```bash

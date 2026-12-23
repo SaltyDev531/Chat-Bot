@@ -1,4 +1,5 @@
 import { tryUseCommand } from './commandCooldowns.ts';
+import { fillVariables } from './commandVariables.ts';
 import { scheduleReply } from './scheduleCommand.ts';
 import { commandListReply } from './commandList.ts';
 import type { SavedCommandUse } from './commandUsage.ts';
@@ -33,7 +34,7 @@ const COMMAND_LIST_COOLDOWN_SECONDS = 30
 
 export async function handleCommand(
     message: string,
-    _username: string,
+    username: string,
     context: CommandContext,
 ): Promise<string | undefined> {
     const match = /^!([a-z0-9_]+)(?:\s+([\s\S]*))?$/i.exec(
@@ -83,7 +84,7 @@ export async function handleCommand(
             return;
         }
         context.onSavedReply?.({ commandName: command.name, invokedAs: commandName });
-        return command.response;
+        return fillVariables(command.response, username, args);
     }
 
     // Fail closed: management requires explicit permission.
