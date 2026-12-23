@@ -369,12 +369,16 @@ button, input, textarea { font: inherit; color: inherit; }
 /* ---------- Phones and narrow windows: stack and let the page scroll ---------- */
 @media (max-width: 640px) {
     body { overflow: auto; }
-    .app { height: auto; min-height: 100dvh; grid-template-rows: none; }
+    .app { height: auto; min-height: 100dvh; grid-template-rows: none; align-content: start; }
     .kpis { grid-template-columns: repeat(2, 1fr); }
     .kpis > .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .panels { grid-template-columns: 1fr; }
     .command-list { max-height: 50vh; }
     #updated { display: none; }
+    .topbar, .topbar-left, .topbar-meta { flex-wrap: wrap; }
+    .topbar-meta { min-width: 0; max-width: 100%; }
+    .clock { white-space: nowrap; }
+    #user-button { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 }
 
 /* Short desktop windows: keep things readable and let the page scroll. */
