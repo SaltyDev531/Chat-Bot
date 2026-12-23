@@ -1,5 +1,6 @@
 import { tryUseCommand } from './commandCooldowns.ts';
 import { scheduleReply } from './scheduleCommand.ts';
+import { commandListReply } from './commandList.ts';
 import type { SavedCommandUse } from './commandUsage.ts';
 import { isReservedCommand, managementCommands } from './commandNames.ts';
 
@@ -27,6 +28,8 @@ function usage(command: string): string {
 }
 
 const DEFAULT_COOLDOWN_SECONDS = 10
+// Longer, because the list can take more than one message.
+const COMMAND_LIST_COOLDOWN_SECONDS = 30
 
 export async function handleCommand(
     message: string,
@@ -45,6 +48,12 @@ export async function handleCommand(
     // Normal saved commands are available to everyone.
     if (!managementCommands.has(commandName)) {
         if (isReservedCommand(commandName)) return;
+
+        if (commandName === 'commands') {
+            const allowed = context.canManageCommands ||
+                tryUseCommand(context.platform, context.channel, commandName, COMMAND_LIST_COOLDOWN_SECONDS);
+            return allowed ? commandListReply(context.platform) : undefined;
+        }
 
         // A saved schedule answers !schedule; without one, a saved command of that name still works.
         if (commandName === 'schedule') {
