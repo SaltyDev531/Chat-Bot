@@ -11,6 +11,7 @@ import { listBookmarkGroups, runBookmarkAction } from './dashboard/bookmarks.ts'
 import { getModActionList } from './dashboard/modActions.ts';
 import { getDiscordStatus, postAnnouncement } from './dashboard/discord.ts';
 import { getSchedule, saveSchedule } from './dashboard/schedule.ts';
+import { loadSettings, resetSettings, saveSettings } from './botSettings.ts';
 import { describeAccess, identify, isAllowedNetwork, isSameOriginWrite, login, logout, roleOf } from './dashboard/auth.ts';
 
 // Defaults to this machine only. Set DASHBOARD_HOST=0.0.0.0 to also allow Tailscale devices.
@@ -40,6 +41,8 @@ const staticFiles: Record<string, { file: string; type: string }> = {
     '/discord.css': { file: 'discord.css', type: 'text/css; charset=utf-8' },
     '/schedule.js': { file: 'schedule.js', type: 'text/javascript; charset=utf-8' },
     '/schedule.css': { file: 'schedule.css', type: 'text/css; charset=utf-8' },
+    '/settings.js': { file: 'settings.js', type: 'text/javascript; charset=utf-8' },
+    '/settings.css': { file: 'settings.css', type: 'text/css; charset=utf-8' },
 };
 // Name shown in the browser tab and on the sign-in page. Set DASHBOARD_TITLE in .env to change it.
 const dashboardTitle = (process.env.DASHBOARD_TITLE?.trim() || 'Chat Bot').slice(0, 60);
@@ -173,6 +176,17 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
             return;
         }
 
+        if (path === '/api/settings') {
+            if (role !== 'owner') return sendJson(res, 403, { error: 'Only owners can change settings.' });
+            try {
+                sendJson(res, 200, { settings: await loadSettings() });
+            } catch (error: unknown) {
+                console.error('[DASHBOARD] Could not load settings:', error);
+                sendJson(res, 503, { error: 'Could not load settings.' });
+            }
+            return;
+        }
+
         if (path === '/api/logs' && req.method === 'GET') {
             if (!user) return sendJson(res, 401, { error: 'Sign in first.' });
             if (role !== 'owner') return sendJson(res, 403, { error: 'Only owners can view logs.' });
@@ -234,6 +248,23 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
         const result = await saveSchedule(body, user!);
         console.log(`[DASHBOARD] ${user}: schedule ${JSON.stringify(body)} -> ${result.message}`);
         sendJson(res, result.ok ? 200 : 400, result);
+        return;
+    }
+
+    if (path === '/api/settings') {
+        if (role !== 'owner') return sendJson(res, 403, { ok: false, message: 'Only owners can change settings.' });
+        const input = (body ?? {}) as { settings?: unknown; reset?: unknown };
+        let message: string;
+        try {
+            if (input.reset === true) await resetSettings();
+            else await saveSettings(input.settings, user!);
+            message = input.reset === true ? 'Back to the .env values.' : 'Saved. The bot updates within 10 seconds.';
+            console.log(`[DASHBOARD] ${user}: settings ${JSON.stringify(body)} -> ${message}`);
+            sendJson(res, 200, { ok: true, message, settings: await loadSettings() });
+        } catch (error: unknown) {
+            console.warn('[DASHBOARD] Settings not saved:', error);
+            sendJson(res, 400, { ok: false, message: error instanceof Error ? error.message : 'Could not save settings.' });
+        }
         return;
     }
 

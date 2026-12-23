@@ -26,6 +26,7 @@ import { findWordRule, handleWordViolation } from './moderation/wordModeration.t
 import { extractDomains } from './moderation/linkFilter.ts';
 import { TwitchRegulars } from './moderation/regulars.ts';
 import { loadChannelConfig, loadRegularsConfig } from './config.ts';
+import { fillUser, watchSettings } from './botSettings.ts';
 import { cleanNote, saveBookmark } from '../command-storage/database/bookmarkStore.ts';
 import { recordModAction } from '../command-storage/database/modActionStore.ts';
 
@@ -44,8 +45,9 @@ const clientId = requireEnv('TWITCH_CLIENT_ID');
 const clientSecret = requireEnv('TWITCH_CLIENT_SECRET');
 
 const botUsername = requireEnv('TWITCH_BOT_USERNAME').toLowerCase();
-const { channelLogin, autoCommands, autoMinLines, autoWindowMs, autoCooldownMs } =
-    loadChannelConfig(process.env);
+const { channelLogin } = loadChannelConfig(process.env);
+// Auto-posts and chat messages can be changed from the dashboard while the bot runs.
+const settings = await watchSettings();
 const regularsEnabled = process.env.TWITCH_REGULARS_ENABLED === 'true';
 
 const tokenFile = path.resolve('.private', 'twitch-tokens.json');
@@ -625,9 +627,7 @@ client.onMessage((channel, username, message, msg) => {
         try {
             await client.say(
                 channel,
-                `@${username}, your message was removed. ` +
-                'Please ask a moderator for permission ' +
-                'before posting links.',
+                fillUser(settings().linkWarningText, username),
             );
         } catch (warningError: unknown) {
             console.error(
@@ -642,7 +642,7 @@ client.onMessage((channel, username, message, msg) => {
 }
         if (
             msg.isFirst && !fromAnotherChannel && !wordRule &&
-            process.env.TWITCH_FIRST_CHAT_WELCOME !== 'false'
+            settings().welcomeEnabled
         ) {
             const viewerId = msg.userInfo.userId;
             const key = `${msg.channelId ?? channel}:${viewerId}`;
@@ -655,7 +655,7 @@ client.onMessage((channel, username, message, msg) => {
                 }
 
                 try {
-                    await client.say(channel, `Hey @${username}, welcome to the stream. Thanks for joining.`);
+                    await client.say(channel, fillUser(settings().welcomeText, username));
                 } catch (error: unknown) {
                     recentWelcomes.delete(key);
                     console.error('[WELCOME] Could not send first-chat welcome:', error);
@@ -671,6 +671,10 @@ client.onMessage((channel, username, message, msg) => {
             autoByChannel.set(channelKey, auto);
         }
 
+        const { autoCommands, autoMinLines, autoWindowSeconds, autoCooldownSeconds } = settings();
+        const autoWindowMs = autoWindowSeconds * 1000;
+        const autoCooldownMs = autoCooldownSeconds * 1000;
+
         // Regular chat can trigger the timer; !commands use the manual path.
         if (!message.trimStart().startsWith('!')) {
             if (!autoCommands.length || fromAnotherChannel || wordRule || auto.sending) return;
@@ -678,7 +682,7 @@ client.onMessage((channel, username, message, msg) => {
             const now = performance.now();
             auto.lines = auto.lines.filter(lineAt => now - lineAt <= autoWindowMs);
             auto.lines.push(now);
-            if (auto.lines.length > autoMinLines) auto.lines.shift();
+            while (auto.lines.length > autoMinLines) auto.lines.shift();
 
             if (
                 auto.lines.length < autoMinLines ||
