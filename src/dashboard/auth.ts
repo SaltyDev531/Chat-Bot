@@ -55,6 +55,22 @@ function loadTailscaleUsers(raw: string | undefined): Map<string, string> {
 
 const users = loadUsers(process.env.DASHBOARD_USERS);
 const tailscaleUsers = loadTailscaleUsers(process.env.DASHBOARD_TAILSCALE_USERS);
+// Owners can use everything; everyone else who signs in is a mod. Blank makes everyone an owner.
+const owners = new Set(
+    (process.env.DASHBOARD_OWNERS ?? '').split(',').map(name => name.trim().toLowerCase()).filter(Boolean),
+);
+for (const name of owners) {
+    if (!users.some(user => user.name === name) && ![...tailscaleUsers.values()].includes(name)) {
+        console.warn(`[DASHBOARD] DASHBOARD_OWNERS lists ${name}, who has no sign-in key or Tailscale entry.`);
+    }
+}
+
+export type Role = 'owner' | 'mod';
+
+export function roleOf(user: string): Role {
+    return !owners.size || user === LOCAL_USER || owners.has(user) ? 'owner' : 'mod';
+}
+
 const trustLocal = process.env.DASHBOARD_TRUST_LOCAL?.trim() !== 'false';
 const allowAnyNetwork = process.env.DASHBOARD_ALLOW_ANY_NETWORK?.trim() === 'true';
 
@@ -208,6 +224,6 @@ export function isSameOriginWrite(req: IncomingMessage): boolean {
 export function describeAccess(): string {
     const people = users.length ? users.map(user => user.name).join(', ') : 'nobody (set DASHBOARD_USERS)';
     const accounts = [...tailscaleUsers.values()].join(', ') || 'nobody';
-    return `Sign-in keys for: ${people}. Tailscale sign-in for: ${accounts}. Pi screen ${trustLocal ? 'trusted' : 'needs a key'}.` +
+    return `Sign-in keys for: ${people}. Tailscale sign-in for: ${accounts}. Owners: ${[...owners].join(', ') || 'everyone'}. Pi screen ${trustLocal ? 'trusted' : 'needs a key'}.` +
         (allowAnyNetwork ? ' WARNING: any network allowed.' : ' Network: this Pi and Tailscale only.');
 }
