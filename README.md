@@ -330,7 +330,7 @@ To change how the post looks, edit `src/discord/announcement.ts`.
 
 Owners get a **Discord** tab for writing announcements, posted by your own Discord bot. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications), invite its bot with **View Channels** and **Send Messages**, then set `DISCORD_BOT_TOKEN` and `DISCORD_ANNOUNCE_CHANNEL_ID` in `.env` and restart the dashboard. No privileged intents are needed. To ping `@here`, `@everyone`, or a role that isn't mentionable, the bot also needs **Mention @everyone, @here, and All Roles**. Set `DISCORD_ANNOUNCE_ROLE_ID` to offer a role as a ping choice; it is separate from the go-live role in `DISCORD_PING`.
 
-The **Schedule** tab keeps one message per week: saving again edits that message. It posts to `DISCORD_SCHEDULE_CHANNEL_ID` (or the announcement channel if blank) and can ping `DISCORD_SCHEDULE_ROLE_ID` when the message is first posted. Dates and times appear in each viewer's own time zone.
+The **Schedule** tab keeps one message per week: saving again edits that message. **Save only** stores it for `!schedule` without sending anything to Discord. It posts to `DISCORD_SCHEDULE_CHANNEL_ID` (or the announcement channel if blank) and can ping `DISCORD_SCHEDULE_ROLE_ID` when the message is first posted. Dates and times appear in each viewer's own time zone.
 
 `!schedule` in Twitch or YouTube chat lists the next three saved streams. Chat can't convert time zones, so it uses `SCHEDULE_TIMEZONE` (or the computer's zone) and names it. With nothing upcoming, a saved `!schedule` command answers instead, if you have one.
 

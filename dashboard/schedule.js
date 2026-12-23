@@ -6,12 +6,14 @@ const rows = $('schedule-streams');
 const notes = $('schedule-notes');
 const ping = $('schedule-ping');
 const save = $('schedule-save');
+const draft = $('schedule-draft');
 const result = $('schedule-result');
 let ready = false;
 let posted = false;
 let hasRole = false;
 let busy = false;
 let loaded = false;
+let fetched = null; // The week whose saved data is on screen.
 let armTimer;
 
 async function api(path, body) {
@@ -45,7 +47,11 @@ function addRow(stream) {
     const row = document.createElement('div');
     row.className = 'schedule-row';
     const when = stream ? new Date(stream.at * 1000) : null;
-    const date = input('date', when ? isoDate(when) : weekInput.value, 'Stream date');
+    // A new row never starts in the past: today, or tomorrow once 5:30 PM has gone by.
+    const next = new Date();
+    if (unix(isoDate(next), '17:30') <= Date.now() / 1000) next.setDate(next.getDate() + 1);
+    const earliest = isoDate(next);
+    const date = input('date', when ? isoDate(when) : (weekInput.value > earliest ? weekInput.value : earliest), 'Stream date');
     const time = input('time', when ? `${pad(when.getHours())}:${pad(when.getMinutes())}` : '17:30', 'Stream time');
     const title = input('text', stream?.title ?? '', 'Stream title');
     title.placeholder = 'Title';
@@ -91,6 +97,7 @@ function update() {
     $('schedule-add').disabled = rows.children.length >= 7;
     const complete = data.streams.every((s) => s.at) && (data.streams.length || data.notes);
     save.disabled = busy || !ready || !data.week || !complete;
+    draft.disabled = busy || fetched !== data.week || !data.week || !complete;
 }
 
 function changed() {
@@ -101,6 +108,7 @@ function changed() {
 async function load() {
     const week = weekInput.value;
     ready = false;
+    fetched = null;
     update();
     try {
         const data = await api(`/api/schedule?week=${encodeURIComponent(week)}`);
@@ -113,6 +121,7 @@ async function load() {
         ping.checked = data.schedule?.ping ?? true;
         result.textContent = ready ? '' : 'Set the Discord bot settings in .env first.';
         loaded = true;
+        fetched = week;
     } catch (error) {
         result.textContent = error.message;
     }
@@ -147,6 +156,20 @@ save.addEventListener('click', async () => {
         const sent = await api('/api/schedule', read());
         posted = true;
         result.textContent = sent.message;
+    } catch (error) {
+        result.textContent = error.message;
+    }
+    busy = false;
+    update();
+});
+
+// One tap: this only changes what !schedule answers.
+draft.addEventListener('click', async () => {
+    busy = true;
+    update();
+    result.textContent = 'Saving…';
+    try {
+        result.textContent = (await api('/api/schedule', { ...read(), post: false })).message;
     } catch (error) {
         result.textContent = error.message;
     }

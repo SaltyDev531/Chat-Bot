@@ -103,10 +103,23 @@ export async function getSchedule(week: string | null) {
 }
 
 async function publish(body: unknown, user: string): Promise<{ ok: boolean; message: string }> {
-    const { token, channelId, roleId } = settings();
-    if (!token || !channelId) return { ok: false, message: 'Discord is not set up.' };
     const schedule = parse(body);
     if (typeof schedule === 'string') return { ok: false, message: schedule };
+
+    // Save only: !schedule sees it, Discord doesn't. An existing post is remembered for later updates.
+    if ((body as { post?: unknown }).post === false) {
+        await ensureTable();
+        await pool.query(
+            `INSERT INTO discord_schedules (week, data, channel_id, message_id, updated_by)
+             VALUES ($1, $2, '', '', $3)
+             ON CONFLICT (week) DO UPDATE SET data = $2, updated_by = $3, updated_at = NOW()`,
+            [schedule.week, JSON.stringify(schedule), user],
+        );
+        return { ok: true, message: 'Saved. Nothing was sent to Discord.' };
+    }
+
+    const { token, channelId, roleId } = settings();
+    if (!token || !channelId) return { ok: false, message: 'Discord is not set up.' };
 
     const content = buildSchedule(schedule, roleId);
     if (content.length > MAX_MESSAGE) return { ok: false, message: 'That is too long for one Discord message. Shorten the notes.' };

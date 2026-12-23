@@ -38,3 +38,8 @@ body[data-role="owner"][data-tab="schedule"] .schedule-view {
     .schedule-view .discord-actions { position: sticky; bottom: -10px; margin-top: auto; padding: 8px 0 10px; background: var(--surface); }
     .schedule-view .panel > * { flex-shrink: 0; }
 }
+
+/* Two buttons: let them wrap, with the status message on its own line. */
+.schedule-view .discord-actions { flex-wrap: wrap; justify-content: flex-end; }
+.schedule-view #schedule-result { flex-basis: 100%; }
+.schedule-view .discord-actions .btn { min-width: 0; }
