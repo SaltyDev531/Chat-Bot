@@ -16,9 +16,17 @@ function settings() {
     };
 }
 
-async function discord<T>(token: string, path: string, body?: unknown): Promise<T> {
+export class DiscordError extends Error {
+    readonly status: number;
+    constructor(status: number, message: string) {
+        super(message);
+        this.status = status;
+    }
+}
+
+export async function discord<T>(token: string, path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
     const response = await fetch(`${API}${path}`, {
-        method: body === undefined ? 'GET' : 'POST',
+        method,
         headers: {
             Authorization: `Bot ${token}`,
             'User-Agent': 'DiscordBot (https://github.com/SaltyDev531/Chat-Bot, 1.0)',
@@ -35,7 +43,7 @@ async function discord<T>(token: string, path: string, body?: unknown): Promise<
         404: "Discord can't find that channel. Check DISCORD_ANNOUNCE_CHANNEL_ID.",
         429: 'Discord is rate limiting the bot. Wait a moment and try again.',
     };
-    throw new Error(reasons[response.status] ?? `Discord returned an error (${response.status}).`);
+    throw new DiscordError(response.status, reasons[response.status] ?? `Discord returned an error (${response.status}).`);
 }
 
 // Tells the page where a post would go, so it's clear which server is selected.
