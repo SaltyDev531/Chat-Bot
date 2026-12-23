@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="bookmarks.css" />
     <link rel="stylesheet" href="modactions.css" />
     <link rel="stylesheet" href="discord.css" />
+    <link rel="stylesheet" href="schedule.css" />
   </head>
   <body>
     <!-- Sign-in (only shown to devices that aren't the Pi itself) -->
@@ -74,6 +75,7 @@
       <nav class="tabs" aria-label="Sections">
         <button class="btn btn-small" type="button" data-tab-button="home" aria-pressed="true">Home</button>
         <button class="btn btn-small" type="button" data-tab-button="discord" aria-pressed="false">Discord</button>
+        <button class="btn btn-small" type="button" data-tab-button="schedule" aria-pressed="false">Schedule</button>
       </nav>
 
       <p id="error-banner" class="banner" role="status" hidden></p>
@@ -205,6 +207,39 @@
           </div>
         </article>
       </section>
+
+      <section class="schedule-view" aria-label="Stream schedule">
+        <article class="panel">
+          <header class="panel-head">
+            <h2>Weekly schedule</h2>
+            <button id="schedule-add" class="btn btn-small" type="button">+ Add stream</button>
+          </header>
+          <label class="field">
+            <span>Week of</span>
+            <input id="schedule-week" type="date" />
+          </label>
+          <div id="schedule-streams"></div>
+          <p id="schedule-zone" class="muted"></p>
+          <label class="field">
+            <span>Notes (one bullet per line)</span>
+            <textarea id="schedule-notes" rows="4" maxlength="1500"></textarea>
+          </label>
+          <label id="schedule-ping-row" class="schedule-check" hidden>
+            <input id="schedule-ping" type="checkbox" checked />
+            <span>Ping the schedule role</span>
+          </label>
+        </article>
+        <article class="panel">
+          <header class="panel-head">
+            <h2>Preview</h2>
+          </header>
+          <p id="schedule-preview" class="schedule-preview"></p>
+          <div class="discord-actions">
+            <span id="schedule-result" class="muted" role="status"></span>
+            <button id="schedule-save" class="btn btn-primary" type="button">Post schedule</button>
+          </div>
+        </article>
+      </section>
     </div>
 
     <!-- Add / edit command -->
@@ -305,5 +340,6 @@
     <script src="bookmarks.js" type="module"></script>
     <script src="modactions.js" type="module"></script>
     <script src="discord.js" type="module"></script>
+    <script src="schedule.js" type="module"></script>
   </body>
 </html>
