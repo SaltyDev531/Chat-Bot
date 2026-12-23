@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="modactions.css" />
     <link rel="stylesheet" href="discord.css" />
     <link rel="stylesheet" href="schedule.css" />
+    <link rel="stylesheet" href="settings.css" />
   </head>
   <body>
     <!-- Sign-in (only shown to devices that aren't the Pi itself) -->
@@ -76,6 +77,7 @@
         <button class="btn btn-small" type="button" data-tab-button="home" aria-pressed="true">Home</button>
         <button class="btn btn-small" type="button" data-tab-button="discord" aria-pressed="false">Discord</button>
         <button class="btn btn-small" type="button" data-tab-button="schedule" aria-pressed="false">Schedule</button>
+        <button class="btn btn-small" type="button" data-tab-button="settings" aria-pressed="false">Settings</button>
       </nav>
 
       <p id="error-banner" class="banner" role="status" hidden></p>
@@ -240,6 +242,46 @@
           </div>
         </article>
       </section>
+
+      <section class="settings-view" aria-label="Bot settings">
+        <form id="settings-form">
+          <div class="settings-grid">
+            <article class="panel">
+              <header class="panel-head"><h2>Chat messages</h2></header>
+              <label class="schedule-check">
+                <input type="checkbox" name="welcomeEnabled" />
+                <span>Welcome first-time chatters</span>
+              </label>
+              <label class="field">
+                <span>Welcome message ({user} is their name)</span>
+                <textarea name="welcomeText" rows="2" maxlength="300" required></textarea>
+              </label>
+              <label class="field">
+                <span>Link warning ({user} is their name)</span>
+                <textarea name="linkWarningText" rows="2" maxlength="300" required></textarea>
+              </label>
+            </article>
+            <article class="panel">
+              <header class="panel-head"><h2>Auto-posts</h2></header>
+              <label class="field">
+                <span>Commands, separated by commas (blank turns this off)</span>
+                <input name="autoCommands" autocomplete="off" autocapitalize="off" spellcheck="false" />
+              </label>
+              <div class="settings-numbers">
+                <label class="field"><span>Chat lines</span><input type="number" name="autoMinLines" min="1" max="1000" required /></label>
+                <label class="field"><span>Window (sec)</span><input type="number" name="autoWindowSeconds" min="1" max="86400" required /></label>
+                <label class="field"><span>Cooldown (sec)</span><input type="number" name="autoCooldownSeconds" min="1" max="604800" required /></label>
+              </div>
+              <p class="muted">Posts after that many chat lines within the window, no more often than the cooldown.</p>
+            </article>
+          </div>
+          <div class="settings-actions">
+            <span id="settings-result" class="muted" role="status"></span>
+            <button id="settings-reset" class="btn btn-ghost" type="button">Use .env values</button>
+            <button id="settings-save" class="btn btn-primary" type="submit">Save</button>
+          </div>
+        </form>
+      </section>
     </div>
 
     <!-- Add / edit command -->
@@ -341,5 +383,6 @@
     <script src="modactions.js" type="module"></script>
     <script src="discord.js" type="module"></script>
     <script src="schedule.js" type="module"></script>
+    <script src="settings.js" type="module"></script>
   </body>
 </html>

@@ -88,6 +88,8 @@ YouTube, dashboard, and Discord settings are covered in their own sections below
 
 The timer checks on incoming chat and can run while offline. It sends at most one saved command per trigger. Mods and the broadcaster can use `!permit @username` for a temporary link permit. With Regular enabled, they can also use `!regular @username` and `!unregular @username` to grant or revoke permanent link access. Bot-only link permissions do not override Twitch's own hyperlink blocking.
 
+Owners can also change the welcome message, link warning, and auto-post settings from the dashboard's **Settings** tab. The bot picks up changes within about 10 seconds. A value changed there overrides `.env` until you press **Use .env values**.
+
 ## Running everything
 
 ```bash
