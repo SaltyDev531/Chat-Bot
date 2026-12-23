@@ -336,6 +336,23 @@ The **Schedule** tab keeps one message per week: saving again edits that message
 
 `!schedule` in Twitch or YouTube chat lists the next three saved streams. Chat can't convert time zones, so it uses `SCHEDULE_TIMEZONE` (or the computer's zone) and names it. With nothing upcoming, a saved `!schedule` command answers instead, if you have one.
 
+## Health alerts (optional)
+
+Your Discord bot can send you a direct message when something breaks:
+
+- a part of the bot (Twitch, YouTube, or go-live posts) crashes, and again once it has recovered
+- the Twitch bot is disconnected from chat for 2 minutes or more
+- Twitch rejects the bot's login
+
+1. Set `DISCORD_BOT_TOKEN` in `.env` (see [Announcements from the dashboard](#announcements-from-the-dashboard-optional)).
+2. Set `DISCORD_ALERT_USER_IDS` to your Discord user ID. Turn on Developer Mode in Discord, then right-click your name and choose **Copy User ID**. Separate several IDs with commas.
+3. You need to share a server with the bot and allow direct messages from that server.
+4. Run `pnpm alerts:test`, then restart the bot.
+
+The bot cannot report that its own computer lost power or internet. To cover that, create a free check at [healthchecks.io](https://healthchecks.io/) with a period of 1 minute and a grace time of 5 minutes, and set `HEALTHCHECK_URL` to its ping URL. The bot pings it every minute while everything is running, and the service notifies you when the pings stop. Keep the URL private.
+
+The dashboard runs separately and is not covered by these alerts.
+
 ## Development and troubleshooting
 
 - **`pnpm dev`:** Run the bot in watch mode. This connects to Twitch, so use a test channel during development.

@@ -12,6 +12,7 @@
     "youtube": "tsx src/youtube.ts",
     "discord": "tsx src/discord.ts",
     "discord:test": "tsx scripts/testDiscord.ts",
+    "alerts:test": "tsx scripts/testAlerts.ts",
     "dashboard": "tsx src/dashboard.ts",
     "commands:import": "tsx scripts/importCommands.ts",
     "typecheck": "tsc --noEmit",

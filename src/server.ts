@@ -2,6 +2,7 @@ import 'dotenv/config'
 import { ChatClient } from '@twurple/chat';
 import { RefreshingAuthProvider, type AccessToken } from '@twurple/auth';
 import { handleCommand } from './commandHandler.ts';
+import { sendAlert } from './alerts.ts';
 import { recordStreamCommandUse, type SavedCommandUse } from './commandUsage.ts';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path'
@@ -766,12 +767,38 @@ if (usage.saved && msg.channelId && msg.id) {
     });
 });
 
+// Short drops reconnect on their own, so only report ones that last.
+const CHAT_ALERT_AFTER_MS = 2 * 60_000;
+let chatDownSince: number | undefined;
+let chatDownTimer: NodeJS.Timeout | undefined;
+let lastAuthAlert = 0;
+
 client.onAuthenticationFailure((text) => {
     console.error('Twitch authentication failed:', text);
+    // Retries repeat this, so report it at most once an hour.
+    if (Date.now() - lastAuthAlert < 60 * 60_000) return;
+    lastAuthAlert = Date.now();
+    void sendAlert('Twitch rejected the bot login. You may need to run `pnpm twitch:authorize` again.');
+});
+
+client.onDisconnect((manually) => {
+    if (manually || chatDownSince !== undefined) return;
+    chatDownSince = Date.now();
+    chatDownTimer = setTimeout(() => {
+        void sendAlert('The Twitch bot has been disconnected from chat for 2 minutes.');
+    }, CHAT_ALERT_AFTER_MS);
 });
 
 client.onConnect(() => {
     console.log('Connected to Twitch chat');
+    if (chatDownSince === undefined) return;
+    clearTimeout(chatDownTimer);
+    const downMs = Date.now() - chatDownSince;
+    chatDownSince = undefined;
+    // Sent even if the first message couldn't get out, for example when the internet was down.
+    if (downMs >= CHAT_ALERT_AFTER_MS) {
+        void sendAlert(`The Twitch bot is back in chat after about ${Math.round(downMs / 60_000)} minutes.`);
+    }
 });
 
 client.onMessageFailed((channel, reason) => {

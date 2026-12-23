@@ -75,7 +75,9 @@ function parse(body: unknown): Schedule | string {
     streams.sort((a, b) => a.at - b.at);
     const notes = typeof input.notes === 'string' ? input.notes.trim() : '';
     if (notes.length > MAX_NOTES) return `Keep the notes under ${MAX_NOTES} characters.`;
-    if (!streams.length && !notes) return 'Add a stream or a note first.';
+    // Save only may be empty: that is how a week gets cleared from !schedule.
+    const saveOnly = (body as { post?: unknown }).post === false;
+    if (!streams.length && !notes && !saveOnly) return 'Add a stream or a note first.';
     return { week: input.week, weekAt: input.weekAt, streams, notes, ping: input.ping === true };
 }
 
