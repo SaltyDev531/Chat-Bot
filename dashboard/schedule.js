@@ -95,8 +95,9 @@ function update() {
     if (bullets.length) lines.push('', 'Few agenda points:', ...bullets.map((l) => `• ${l}`));
     $('schedule-preview').textContent = lines.join('\n');
     $('schedule-add').disabled = rows.children.length >= 7;
-    const complete = data.streams.every((s) => s.at) && (data.streams.length || data.notes);
-    save.disabled = busy || !ready || !data.week || !complete;
+    const complete = data.streams.every((s) => s.at);
+    // Discord needs something to post. Save only may be empty, which clears the week.
+    save.disabled = busy || !ready || !data.week || !complete || !(data.streams.length || data.notes);
     draft.disabled = busy || fetched !== data.week || !data.week || !complete;
 }
 
