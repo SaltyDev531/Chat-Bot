@@ -1,0 +1,30 @@
+/* Tabs and the Discord view. Only owners see them; the server enforces this too. */
+.tabs, .discord-view { display: none; }
+body[data-role="owner"] .tabs { display: flex; gap: var(--gap); }
+.tabs button[aria-pressed="true"] { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+
+body[data-role="owner"][data-tab="discord"] .kpis,
+body[data-role="owner"][data-tab="discord"] .panels { display: none; }
+body[data-role="owner"][data-tab="discord"] .discord-view {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: start;
+    gap: var(--gap);
+}
+
+.discord-view .field select {
+    min-height: var(--tap);
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+}
+.discord-preview { white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; max-height: 220px; font-size: 14px; }
+.discord-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
+.discord-actions .btn { min-width: 160px; }
+
+@media (max-width: 640px) {
+    body[data-role="owner"][data-tab="discord"] .discord-view { grid-template-columns: 1fr; }
+}

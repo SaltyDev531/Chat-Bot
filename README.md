@@ -324,6 +324,10 @@ pnpm discord:test --ping    # same, with DISCORD_PING
 
 To change how the post looks, edit `src/discord/announcement.ts`.
 
+### Announcements from the dashboard (optional)
+
+Owners get a **Discord** tab for writing announcements, posted by your own Discord bot. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications), invite its bot with **View Channels** and **Send Messages**, then set `DISCORD_BOT_TOKEN` and `DISCORD_ANNOUNCE_CHANNEL_ID` in `.env` and restart the dashboard. No privileged intents are needed. To ping `@here`, `@everyone`, or a role that isn't mentionable, the bot also needs **Mention @everyone, @here, and All Roles**. If `DISCORD_PING` is a role ID, that role appears as a ping choice.
+
 ## Development and troubleshooting
 
 - **`pnpm dev`:** Run the bot in watch mode. This connects to Twitch, so use a test channel during development.

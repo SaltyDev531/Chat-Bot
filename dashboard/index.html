@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="commandstats.css" />
     <link rel="stylesheet" href="bookmarks.css" />
     <link rel="stylesheet" href="modactions.css" />
+    <link rel="stylesheet" href="discord.css" />
   </head>
   <body>
     <!-- Sign-in (only shown to devices that aren't the Pi itself) -->
@@ -69,6 +70,11 @@
           ></button>
         </div>
       </header>
+
+      <nav class="tabs" aria-label="Sections">
+        <button class="btn btn-small" type="button" data-tab-button="home" aria-pressed="true">Home</button>
+        <button class="btn btn-small" type="button" data-tab-button="discord" aria-pressed="false">Discord</button>
+      </nav>
 
       <p id="error-banner" class="banner" role="status" hidden></p>
 
@@ -164,6 +170,39 @@
               <ul id="command-list" class="command-list"></ul>
             </div>
           </details>
+        </article>
+      </section>
+
+      <section class="discord-view" aria-label="Discord announcements">
+        <article class="panel">
+          <header class="panel-head">
+            <h2>New announcement</h2>
+            <span id="discord-count" class="muted"></span>
+          </header>
+          <label class="field">
+            <span>Message</span>
+            <textarea id="discord-message" rows="5" maxlength="2000"></textarea>
+          </label>
+          <label class="field">
+            <span>Ping</span>
+            <select id="discord-ping">
+              <option value="none">No ping</option>
+              <option value="role" hidden>Stream role</option>
+              <option value="here">@here</option>
+              <option value="everyone">@everyone</option>
+            </select>
+          </label>
+        </article>
+        <article class="panel">
+          <header class="panel-head">
+            <h2>Preview</h2>
+          </header>
+          <p id="discord-target" class="muted"></p>
+          <p id="discord-preview" class="discord-preview"></p>
+          <div class="discord-actions">
+            <span id="discord-result" class="muted" role="status"></span>
+            <button id="discord-post" class="btn btn-primary" type="button">Post</button>
+          </div>
         </article>
       </section>
     </div>
@@ -265,5 +304,6 @@
     <script src="commandstats.js" type="module"></script>
     <script src="bookmarks.js" type="module"></script>
     <script src="modactions.js" type="module"></script>
+    <script src="discord.js" type="module"></script>
   </body>
 </html>

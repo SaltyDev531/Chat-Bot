@@ -9,6 +9,7 @@ import { streamLogs } from './dashboard/logs.ts';
 import { listRegulars, runRegularAction } from './dashboard/regulars.ts';
 import { listBookmarkGroups, runBookmarkAction } from './dashboard/bookmarks.ts';
 import { getModActionList } from './dashboard/modActions.ts';
+import { getDiscordStatus, postAnnouncement } from './dashboard/discord.ts';
 import { describeAccess, identify, isAllowedNetwork, isSameOriginWrite, login, logout, roleOf } from './dashboard/auth.ts';
 
 // Defaults to this machine only. Set DASHBOARD_HOST=0.0.0.0 to also allow Tailscale devices.
@@ -34,6 +35,8 @@ const staticFiles: Record<string, { file: string; type: string }> = {
     '/bookmarks.css': { file: 'bookmarks.css', type: 'text/css; charset=utf-8' },
     '/modactions.js': { file: 'modactions.js', type: 'text/javascript; charset=utf-8' },
     '/modactions.css': { file: 'modactions.css', type: 'text/css; charset=utf-8' },
+    '/discord.js': { file: 'discord.js', type: 'text/javascript; charset=utf-8' },
+    '/discord.css': { file: 'discord.css', type: 'text/css; charset=utf-8' },
 };
 // Name shown in the browser tab and on the sign-in page. Set DASHBOARD_TITLE in .env to change it.
 const dashboardTitle = (process.env.DASHBOARD_TITLE?.trim() || 'Chat Bot').slice(0, 60);
@@ -149,6 +152,12 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
             return;
         }
 
+        if (path === '/api/discord') {
+            if (role !== 'owner') return sendJson(res, 403, { error: 'Only owners can post to Discord.' });
+            sendJson(res, 200, await getDiscordStatus());
+            return;
+        }
+
         if (path === '/api/logs' && req.method === 'GET') {
             if (!user) return sendJson(res, 401, { error: 'Sign in first.' });
             if (role !== 'owner') return sendJson(res, 403, { error: 'Only owners can view logs.' });
@@ -194,6 +203,14 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
 
     if (path === '/api/logout') {
         sendJson(res, 200, { ok: true }, { 'Set-Cookie': logout(req) });
+        return;
+    }
+
+    if (path === '/api/discord') {
+        if (role !== 'owner') return sendJson(res, 403, { ok: false, message: 'Only owners can post to Discord.' });
+        const result = await postAnnouncement(body);
+        console.log(`[DASHBOARD] ${user}: discord ${JSON.stringify(body)} -> ${result.message}`);
+        sendJson(res, result.ok ? 200 : 400, result);
         return;
     }
 
